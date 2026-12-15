@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Extract the user's own messages from Claude Code transcripts of given projects.
+
+Each message keeps the tail of the agent text before it, so a correction stays
+readable. Output feeds the feedback-mining review in docs/feedback-mining.md.
+"""
+import argparse
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+WRAPPERS = ('<command-', '<local-command', '<task-notification>', '<teammate-message',
+            '<system-reminder>', 'Caveat:', '[Request interrupted')
+TAGS = re.compile(r'<(system-reminder|ide_[a-z_]+)>.*?</\1>', re.S)
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('repos', nargs='*', type=Path, help='Project checkout paths; default: the --config list')
+parser.add_argument('--config', type=Path, default=Path.home() / '.config/cf-powers/feedback-projects',
+                    help='Local list of project paths, one per line, # for comments')
+parser.add_argument('--since', help='ISO date; default: last run per project, else everything')
+parser.add_argument('--out', type=Path, default=Path.home() / '.cache/cf-powers/feedback')
+parser.add_argument('--claude-dir', type=Path, default=Path.home() / '.claude/projects')
+args = parser.parse_args()
+if not args.repos:
+    if not args.config.exists():
+        parser.exit(1, f'No projects given and no config at {args.config}\n')
+    lines = (l.split('#')[0].strip() for l in args.config.read_text().splitlines())
+    args.repos = [Path(l).expanduser() for l in lines if l]
+
+
+def text_of(content):
+    if isinstance(content, str):
+        return content
+    return '\n'.join(c.get('text', '') for c in content or [] if c.get('type') == 'text')
+
+
+def is_tool_result(content):
+    return isinstance(content, list) and any(c.get('type') == 'tool_result' for c in content)
+
+
+def session_rows(path, since):
+    rows, last_agent = [], ''
+    for line in path.open(errors='ignore'):
+        try:
+            o = json.loads(line)
+        except ValueError:
+            continue
+        if o.get('isSidechain') or o.get('isMeta'):
+            continue
+        content = (o.get('message') or {}).get('content')
+        if o.get('type') == 'assistant':
+            last_agent = text_of(content).strip() or last_agent
+        elif o.get('type') == 'user' and not is_tool_result(content):
+            text = TAGS.sub('', text_of(content)).strip()
+            ts = o.get('timestamp', '')
+            if text and not text.startswith(WRAPPERS) and ts >= since:
+                rows.append((ts[:16], last_agent[-700:], text[:4000]))
+                last_agent = ''
+    return rows
+
+
+args.out.mkdir(parents=True, exist_ok=True)
+state_file = args.out / 'last-run.json'
+state = json.loads(state_file.read_text()) if state_file.exists() else {}
+stamp = datetime.now(timezone.utc)
+now = stamp.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+for repo in args.repos:
+    key = str(repo.expanduser().absolute())
+    since = args.since or state.get(key, '')
+    sessions = args.claude_dir / re.sub(r'[^A-Za-z0-9]', '-', key)
+    if not sessions.is_dir():
+        print(f'{repo.name}: no transcripts at {sessions}, skipped')
+        continue
+    chunks = []
+    for f in sorted(sessions.glob('*.jsonl'), key=lambda p: p.stat().st_mtime):
+        rows = session_rows(f, since)
+        if rows:
+            chunks.append(f'\n######## SESSION {f.stem} ({len(rows)} user msgs)\n')
+            for ts, agent, user in rows:
+                if agent:
+                    chunks.append(f'\n[agent before, tail]: {agent}\n')
+                chunks.append(f'[USER {ts}]: {user}\n')
+    state[key] = now
+    if chunks:
+        out = args.out / f'{repo.name}-{stamp.strftime("%Y-%m-%d-%H%M%S%f")}.txt'
+        out.write_text(''.join(chunks))
+        print(f'{repo.name}: {sum(c.startswith("[USER") for c in chunks)} messages -> {out}')
+    else:
+        print(f'{repo.name}: nothing new since {since or "the beginning"}')
+
+state_file.write_text(json.dumps(state, indent=2))

@@ -67,9 +67,20 @@ Technical layers (`docs/` architecture, ADRs, references, and inline docs) follo
 [Technical English](../using-superpowers/references/technical-english.md). README, user guides and user-facing CHANGELOG entries keep their own voice.
 
 Prefer the existing source of truth in `docs/`. If the repository uses another
-documentation system, follow that convention. Create a new document only when no
+documentation system, follow that convention. Before you create a new document or
+section, search for the existing canonical place. Include sibling repositories that
+the project instructions reference. Extend that place. Create a new document only when no
 existing guide fits, and link it from the relevant index or README. A changelog
 entry or final chat reply does not replace a required persistent guide.
+
+Plans and analyses are history, not the binding description. Move durable rules
+and decisions from them into the real docs.
+
+Treat repository docs as public, or as possibly public later. Do not put hostnames,
+IP addresses, credential locations, or per-host numbers there. Put them in the
+private infrastructure docs that the project instructions name. If the project
+instructions name no such docs, ask the user where they go. Do not write them
+into the repository meanwhile.
 
 Each change resolves to exactly one of:
 
@@ -146,6 +157,10 @@ would exceed existing authorization.
 - **Problem:** Adding a feature but updating only CHANGELOG — no place a user can learn how to use it
 - **Fix:** CREATE a `docs/guides/<name>.md` and link from README, even if short
 
+**New section next to an existing one**
+- **Problem:** A new doc or section duplicates a canonical page that already covers the topic
+- **Fix:** Search `docs/`, README, and referenced sibling repos first. Extend the canonical page
+
 ## Red Flags
 
 - About to claim "done" without having looked at `docs/`
@@ -153,6 +168,8 @@ would exceed existing authorization.
 - Added a new feature with no entry in README or `docs/`
 - "The code is self-documenting" (often true at unit level, almost never true for user-facing features or workflows)
 - Skipping with no justification, or justification that just repeats "internal"
+- A hostname, IP address, or credential location in a repo doc
+- A binding rule that lives only in a plan or analysis file
 
 ## Integration
 

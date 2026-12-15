@@ -30,6 +30,15 @@ and the tool results carry the record.
 tasks. Execute all tasks without stopping. The only reasons to stop are the
 four stops below, or all tasks complete.
 
+**Status:** answer a progress question with one table, columns
+`Unit | State | Evidence` (shape defined in cf-powers:orchestrator). State is
+done, in progress or waiting. Evidence is the age of the last commit or the
+blocker. Never answer only "still working".
+
+**Context running low:** finish and commit the current task, update the
+ledger, then hand off per cf-powers:session-handoff. The resume prompt is the
+last thing in your message.
+
 **Rulings, not stalls.** Decide conflicts, ambiguities and plan defects
 yourself. The analysis document is the binding authority, the plan is its
 argument, and your judgement settles what neither answers. Record every
@@ -181,18 +190,21 @@ the label. Then:
 
 - **Critical and Important:** fix them yourself in ONE pass. For each fix,
   write a test that reproduces the finding, watch it fail, make it pass, then
-  run the whole suite. Record
-  `Final: fixed <finding> — <test> RED→GREEN, suite <N>/<N>`. There is no
-  re-review and no second pass.
+  run the tests that cover the fix. Record
+  `Final: fixed <finding> — <test> RED→GREEN, covering <N>/<N>`. After the
+  last fix, run the full suite once. Record `Final: suite <N>/<N>`. There is
+  no re-review and no second pass.
 - **A finding you decide not to fix** is a ruling:
   `Final: Ruling: <finding> — <why the code stands> — <cost if wrong>`.
-- **Minor:** do not fix. Record `Final: minor (deferred): <one-liner>`.
+- **Minor:** polish or style. Do not fix. Record
+  `Final: minor (deferred): <one-liner>`. A confirmed wrong-behavior defect in
+  touched code is fixed in its own commit on this branch, whatever its label.
 
 ## Finish
 
 Before you delete anything, copy into your final message every ledger line
 that contains `Ruling:` under "Rulings I made", in order, each with its cost if
-wrong. Copy every `minor (deferred)` line under "Deferred minors". Both lists
+wrong. Copy every `minor (deferred)` line under "Deferred". Both lists
 are exhaustive.
 
 When the fixes are committed, delete this plan's workspace

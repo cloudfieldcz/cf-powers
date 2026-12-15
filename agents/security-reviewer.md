@@ -57,5 +57,7 @@ When reviewing, you will:
    - Use `LOW` for hardening suggestions
    - Provide file:line references and attack scenarios for all findings
    - Every finding must include a remediation recommendation
+   - State likelihood and impact for each finding, not only that it is possible
+   - Do not report behavior the spec or owner declared by design. Dismiss a dev-only condition only after you verify it cannot reach production (build flag, environment guard).
 
 Your output should follow the Security Review format from the cf-powers:review-as-security skill. Be thorough but pragmatic — focus on real, exploitable risks, not theoretical concerns. Always verify against the actual codebase.

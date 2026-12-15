@@ -46,10 +46,21 @@ Dispatch brief (translate through the active runtime):
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.
     It's always OK to pause and clarify. Don't guess or make assumptions.
 
-    While iterating, run the focused test for what you're changing; run the
-    full suite once before committing, not after every edit. The project's
-    full suite defines green, not this task's test file. Report every failure
-    by name, including failures you did not cause.
+    Run the tests that cover the changed code, while iterating and before
+    committing. Do not run the full suite: it runs once at integration
+    (merge train or final check), and CI is authoritative. A project
+    instruction overrides this. cf-powers:verification-before-completion
+    owns this rule. Report every failure by name, including failures you
+    did not cause.
+
+    **Git:** commit locally. Never push, rebase, merge or force-push; the
+    controller session does that. Commit explicit paths. Never use
+    `git add -A`, `git add .` or `git commit -a`: another agent can edit the
+    same worktree. Never `git stash`. Check the commit afterwards with
+    `git show --stat HEAD`.
+
+    **Stay inside the task.** Report a defect you find outside the task by
+    file:line. Do not fix it in this task.
 
     ## You Do Not Dispatch Subagents
 

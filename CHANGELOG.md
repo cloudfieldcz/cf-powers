@@ -7,6 +7,42 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.11.0] — 2026-12-15
+
+### Added
+- `session-handoff` stops a long task at a coherent boundary. It ends the final
+  message with a paste-ready resume prompt in a fixed seven-part shape.
+- `finishing-a-development-branch` defines a merge train: one integration branch,
+  one CI run, and a merge only on fresh green CI over the current base.
+- `analysis` adds a scope-validation brief (Core, Cut, Deferred, Owner decides, Cost)
+  with five tests per proposed mechanism, in `scope-validation.md`.
+- `verification-before-completion` adds a test-run policy: targeted tests per unit,
+  one full suite at integration, and CI as the authoritative run.
+- `bin/mine-feedback` extracts user corrections from Claude Code transcripts.
+  `docs/feedback-mining.md` describes the repeatable review.
+
+### Changed
+- Collaboration Defaults: an earlier authorization covers the whole action chain.
+  Progress questions get one status table. Owner rules go to project instructions.
+- An authorized integration choice skips the finishing menu.
+- Executor and implementer prompts run targeted tests, commit explicit paths, and
+  never push, rebase or merge.
+- The orchestrator reports status as one table with liveness evidence, honors the
+  project concurrency cap, batches owner questions and merges through a train.
+  An agent without output or commit for 30 minutes gets checked and re-dispatched.
+- Parallel agents in a shared worktree do not commit. The dispatcher commits.
+- Finishing cleanup deletes only merged branches and worktrees that the work created.
+- A small confirmed defect in touched code gets fixed on the same branch. Larger
+  items are deferred and listed in the final message.
+- Tests that fail on main are not green. A CI rerun without evidence is not
+  verification. External integrations need one call through the real client.
+- Reviewers state likelihood and impact. They raise backward compatibility only when
+  a deployed instance or persisted data exists, and skip by-design behavior.
+- `documenting-changes` keeps hostnames and IPs out of repo docs and extends the
+  canonical doc instead of a new section.
+- `analysis` asks owner questions through the host question tool, recommendation
+  first, and treats a reference system's behavior as the spec.
+
 ## [2.10.0] — 2026-10-15
 
 ### Changed

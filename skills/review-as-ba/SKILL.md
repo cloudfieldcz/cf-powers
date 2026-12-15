@@ -55,7 +55,7 @@ Review a technical analysis or specification document from a business analyst pe
 
 ### 6. Data Integrity
 - Is data migration addressed?
-- Are backward compatibility concerns noted?
+- Are backward compatibility concerns noted? Ask only if a deployed instance or persisted user data exists. Check project instructions for a pre-production rule. Otherwise do not raise it.
 - What happens to existing data?
 - Are there data validation rules that need to be defined?
 

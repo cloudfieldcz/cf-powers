@@ -76,7 +76,7 @@ so in your report.
 
 **Production Readiness:**
 - Migration strategy (if schema changes)?
-- Backward compatibility considered?
+- Backward compatibility and data backfill, only if a deployed instance or persisted user data exists? Check project instructions for a pre-production rule. Otherwise do not raise it.
 - Documentation complete?
 - No obvious bugs?
 
@@ -104,8 +104,12 @@ A crash or data loss on an input the spec does not name is not Minor.
 **For each issue:**
 - File:line reference
 - What's wrong
-- Why it matters
+- Why it matters: likelihood and impact, not only possibility
+- Trade-off: what the fix breaks always versus what the risk breaks rarely
 - How to fix (if not obvious)
+
+Behavior the spec or owner declared by design is not an issue.
+A dev-only condition is not a production risk once you verify it cannot reach production.
 
 ### Declined to Judge
 [Behaviors you chose not to rule on, one line each, with the reason. The controller decides. Write "none" if empty.]

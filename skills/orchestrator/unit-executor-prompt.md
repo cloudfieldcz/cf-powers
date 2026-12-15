@@ -54,16 +54,27 @@ Dispatch brief (translate through the active runtime):
     2. Follow the testing discipline your scope specifies (TDD where it says so)
     3. Commit per item, not once at the end — a unit is a series of reviewable
        commits, and the orchestrator reviews the range
-    4. Run the focused tests while iterating; run the full suite once before
-       your final commit
+    4. Run the tests that cover the changed code, while iterating and before
+       each commit. Do not run the full suite: it runs once at integration
+       (merge train or final check), and CI is authoritative. A project
+       instruction overrides this. cf-powers:verification-before-completion
+       owns this rule. Report every failure by name, including failures you
+       did not cause.
     5. Self-review (below), then report
 
     Work from: [directory]
 
+    **Git:** commit locally. Never push, rebase, merge or force-push; the
+    controlling session does that. Commit explicit paths. Never use
+    `git add -A`, `git add .` or `git commit -a`: another agent can edit the
+    same worktree. Never `git stash`. Check the commit afterwards with
+    `git show --stat HEAD`.
+
     **Stay inside the unit.** Do not do a later unit's work because it looks
     convenient, and do not restructure code outside your scope. If the
     boundary you were given is genuinely wrong, stop and report it rather
-    than widening it yourself.
+    than widening it yourself. Report a defect you find outside the unit by
+    file:line. Do not fix it in this unit.
 
     ## Comments
 

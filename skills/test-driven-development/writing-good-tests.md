@@ -181,8 +181,8 @@ Command".
 
 ## The Mutation Check
 
-Before finishing, mentally mutate the production code; at least one test
-should fail for each realistic mutation:
+Before finishing, check that each realistic mutation of the production code
+makes at least one test fail:
 
 - Wrong constant or argument
 - Wrong branch handler
@@ -192,6 +192,13 @@ should fail for each realistic mutation:
 
 A mutation nothing catches marks the behavior as unprotected — or the
 test as tautological.
+
+For a test meant to catch a regression, do not mutate only in your head.
+Commit your work first. Really invert or delete the code under test. Run the
+test and watch it go red. Confirm the mutation changed the behavior. Then
+restore the file with `git checkout <commit> -- <file>`, or `git checkout -- <file>`
+if the mutation is uncommitted. Never use `git stash` for this.
+A green suite alone is not evidence.
 
 ## Quick Reference
 

@@ -155,3 +155,5 @@ Structure your review exactly like this:
 - **Measure before optimizing** — Flag clear anti-patterns, but don't suggest micro-optimizations without evidence
 - **Pragmatic** — A simple O(n²) on 20 items is fine; the same on 100k items is not
 - **Scalability mindset** — Consider not just current load, but realistic growth scenarios
+- **Likelihood and impact** — State likelihood and impact for each finding, not only possibility
+- **By design is not a finding** — Do not report behavior the spec or owner declared by design

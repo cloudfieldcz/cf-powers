@@ -28,6 +28,21 @@ compaction and a fresh session.
 **Narration:** at most one short line between tool calls. The ledger and the
 work list carry the record.
 
+**Status report:** when your human partner asks about progress, reply with ONE
+table of units. Use this shape:
+
+| Unit | State | Evidence |
+|---|---|---|
+| 3 | done | review clean, commits a1b2c3d..e4f5a6b |
+| 4 | in progress | executor last commit 6 min ago |
+| 5 | waiting | blocked on unit 4 interface |
+
+- State is done, in progress or waiting.
+- Evidence is liveness (the age of the last commit or agent output) or the
+  blocker.
+- A waiting unit names what blocks it and why.
+- Never answer "waiting on background work" alone. Show the table.
+
 ## When to Use
 
 Any job that decomposes into units a subagent can own end to end, and is large
@@ -132,6 +147,23 @@ only coordinates.
    before unit 1. If it is clean, proceed without comment. **Why:** a
    twelve-unit index with four shared-file groups bought twelve rounds of
    dispatch, review and bookkeeping and no parallelism at all.
+6. **Concurrency cap.** Read the agent or controller cap from project and user
+   instructions before you plan waves. That cap is binding. A merge train and
+   helper agents (scouts, reviewers) count toward it. Keep every slot busy, but
+   never exceed the cap.
+
+## Owner Questions and Rules
+
+Run autonomously between units. Never ask "continue?" or "should I take the
+next unit?".
+
+- Collect open owner questions as they appear. Ask them in one batch with the
+  host's interactive question tool (`AskUserQuestion` on Claude Code).
+- Put your recommendation as the first option of each question.
+- Keep units that do not depend on an answer running while you wait.
+- A process rule the owner states mid-run goes to project instructions, not
+  only to the run brief or ledger. Apply the Collaboration Defaults rule in
+  cf-powers:using-superpowers.
 
 ## The Unit Loop
 
@@ -173,10 +205,16 @@ dispatches that were 99% history.
 **Never dispatch two writing units in parallel on the same branch** — they
 collide in the working tree and in git. Parallel is for read-only units, or for
 writing units in isolated worktrees when the runtime supports them and you are
-willing to pay the merge. See cf-powers:dispatching-parallel-agents.
+willing to pay the merge. Parallel waves stay within the concurrency cap
+(Setup step 6). See cf-powers:dispatching-parallel-agents.
 
 Record the executor's agent identity from the dispatch result — fix rounds
 resume it.
+
+**Stalls.** Check an agent with no output and no commit for 30 minutes (or the
+project's threshold). Look at its report file, its worktree and its process. If
+it is dead, stop it and re-dispatch with a change, as for BLOCKED. Record
+`Unit <N>: stalled — <what you changed>` in the ledger.
 
 ### 3. Handle the report
 
@@ -213,11 +251,14 @@ Each round ends with a scoped re-review
 ([re-review-prompt.md](../subagent-driven-development/re-review-prompt.md)) over
 the fix diff only.
 
-Minor findings never enter the loop — record them as
-`Unit <N>: minor (deferred): <one-liner>` for the final review to triage.
+Minor = polish or style, deferred. Minor findings never enter the loop — record
+them as `Unit <N>: minor (deferred): <one-liner>` for the final review to
+triage. A confirmed wrong-behavior defect in touched code is fixed in its own
+commit on this branch, whatever its label.
 
 A finding that conflicts with what the job's definition mandates is your human
-partner's call: present the finding beside that text and ask which governs.
+partner's call. Add it to the batched owner questions (Owner Questions and
+Rules) with the finding beside that text. Keep independent units running.
 
 At the cap, adjudicate each open finding and write the ruling to the ledger —
 park it if nothing downstream builds on it, STOP as
@@ -239,6 +280,9 @@ In one message:
   The ledger already carries the status; single-cell index commits were 22 of
   one branch's 117.
 - mark the todo complete
+- if the unit maps to an issue, update the issue now: comment, close the
+  sub-issue, update the epic progress. The detail lives in
+  cf-powers:finishing-a-development-branch.
 
 ### 7. Decide: continue or hand off
 
@@ -246,11 +290,22 @@ At every unit boundary, judge whether this session should take the next one.
 Hand off when context is running short, when reports start coming back
 summarised, or when the remaining units clearly exceed what is left.
 
-To hand off: write `<workspace>/handoff.md` with the job identity, the workspace
-path, the ledger's completed lines, the parked findings, and any interface a
-later unit needs. Then tell your human partner where the run stands and give
-them the resume line: *"new session: invoke cf-powers:orchestrator on
-`<job>`"*. The ledger makes the resume free — there is nothing to reconstruct.
+Your human partner can also ask for a handoff at any time. To hand off, stop at
+a coherent boundary:
+
+1. Dispatch no new unit.
+2. Let in-flight writing agents finish and commit, or stop them cleanly. No
+   unit stays half-written and uncommitted.
+3. Update the ledger and the work list.
+4. Write `<workspace>/handoff.md` with the job identity, the workspace path,
+   the ledger's completed lines, the parked findings, and any interface a
+   later unit needs.
+5. Produce the resume prompt per cf-powers:session-handoff. It names
+   cf-powers:orchestrator, the job and the workspace path.
+
+Put the status table first in the final message. Put the resume prompt last,
+as the very last thing in the message. The ledger makes the resume free —
+there is nothing to reconstruct.
 
 Otherwise take the next unit without asking. Do not pause for "should I
 continue?" between units — they asked for the job, not for the first unit.
@@ -268,9 +323,16 @@ Findings get **one** fix dispatch with the complete list — not one fixer per
 finding; per-finding fixers each rebuild context and re-run suites. Then exactly
 one scoped re-review. Residual findings are adjudicated as in the unit loop.
 
-Then: cf-powers:documenting-changes if code changed, delete this run's workspace
-(`rm -rf <workspace>` — git history and the delivered output are the record
-now), and cf-powers:finishing-a-development-branch to integrate.
+Then: cf-powers:documenting-changes if code changed, and
+cf-powers:finishing-a-development-branch to integrate.
+
+When finished units live on separate branches, merge them through a merge
+train as defined in cf-powers:finishing-a-development-branch ("Merge Train").
+One train runs one CI. Do not run CI per unit branch. A project merge policy
+overrides this.
+
+Delete this run's workspace (`rm -rf <workspace>`) only after integration
+succeeds. Then git history and the delivered output are the record.
 
 ## Common Rationalizations
 
@@ -287,6 +349,10 @@ now), and cf-powers:finishing-a-development-branch to integrate.
 | "Ask the partner which unit is next" | The list already answered that. Ask only when it is ambiguous or blocked. |
 | "Two units share a file — I'll ask how to sequence them" | Sharing files means they are one unit. Merge, rewrite the list, dispatch. |
 | "One status commit per unit keeps history honest" | The ledger is the record. Fold the cell into the unit's last commit or batch per phase. |
+| "Nothing new, still waiting on background work" | That reply proves nothing. Send the unit table with the age of the last commit or output. |
+| "More parallel agents finish sooner" | The project cap is binding. A merge train and helpers count toward it. |
+| "Each unit branch needs its own CI run" | One merge train, one CI. Per-branch CI multiplies cost and proves less. |
+| "I'll quickly ask whether to go on" | They asked for the job. Batch real questions in one interactive prompt and keep going. |
 
 ## Example: a plan index
 
@@ -316,7 +382,8 @@ Unit 2 (phase 2 — services): 9 coupled tasks → SDD route.
 
 [Boundary: context fine → take unit 3 without asking]
 …
-[After unit 4: context warning → write handoff.md, stop and report]
+[After unit 4: context warning → no new dispatch, ledger updated,
+ handoff.md written, status table, resume prompt as the last thing]
 ```
 
 ## Example: no plan at all

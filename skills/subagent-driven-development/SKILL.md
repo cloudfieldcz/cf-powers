@@ -361,11 +361,12 @@ finding, or a ⚠️ item you confirmed as a real gap.
 
 Before the loop starts, two routes leave it immediately:
 
-- Record Minor findings in the progress ledger as you go
-  (`Task <N>: minor (deferred): <one-liner>`), and point the final
+- Minor = polish or style, deferred. Record Minor findings in the progress
+  ledger as you go (`Task <N>: minor (deferred): <one-liner>`), and point the final
   whole-branch review at that list so it can triage which must be fixed
   before merge. A roll-up nobody reads is a silent discard. Minor findings
-  never enter the loop.
+  never enter the loop. A confirmed wrong-behavior defect in touched code is
+  fixed in its own commit on this branch, whatever its label.
 - A finding labeled plan-mandated — or any finding that conflicts with
   what the plan's text requires — is yours to rule on: weigh the finding
   against the plan text, decide with the analysis as the binding authority,
@@ -405,8 +406,10 @@ where FIX_BASE is the head the previous review saw, and dispatch
 brief, the report file, and the printed diff path. The re-reviewer verdicts
 each finding ADDRESSED or NOT ADDRESSED and flags new breakage in the fix
 diff only. New Critical/Important breakage in the fix diff joins the open
-findings list. Out-of-scope observations go to the ledger as deferred
-minors — they never extend the loop.
+findings list. Out-of-scope observations never extend the loop. A small,
+confirmed defect in touched code gets fixed in its own commit on this
+branch, in a separate dispatch. A larger item goes to the ledger as a
+deferred minor, and your final message reports it to your human partner.
 
 **After each round,** append to the ledger:
 `Task <N>: fix round <R>/5 (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`
@@ -485,6 +488,9 @@ ruling, the list holds it. That list is the only place the decisions you took
 on your human partner's behalf reach them — they read it and rework whatever
 you got wrong. A ruling that dies with the workspace was a decision made in
 secret.
+
+List every deferred item that the branch did not fix under "Deferred", one
+line each. A deferred item that only the ledger holds is a silent discard.
 
 When the final whole-branch review is clean and its fixes are merged,
 delete this plan's workspace (`rm -rf <workspace>`) — the git history is

@@ -58,7 +58,7 @@ Review a technical analysis or specification document from a senior developer pe
 - Are all integration points identified?
 - Are API contracts (method signatures) complete?
 - Will existing callers break?
-- Are backward compatibility concerns addressed?
+- Are backward compatibility and backfill addressed? Ask only if a deployed instance or persisted user data exists. Check project instructions for a pre-production rule. Otherwise do not raise it.
 - Is the "files WITHOUT changes" section accurate?
 
 ### 6. Performance and Security
@@ -116,7 +116,7 @@ Structure your review exactly like this:
 
 - **Verify against code** -- Always read the actual files referenced in the analysis
 - **Specific references** -- Use file:line when pointing out issues
-- **Pragmatic** -- Focus on real risks, not theoretical perfection
+- **Pragmatic** -- Focus on real risks, not theoretical perfection. State likelihood and impact for each concern, not only possibility. Name the trade-off: what the fix breaks always versus what the risk breaks rarely. Behavior the spec or owner declared by design is not a finding. A dev-only condition is not a production risk once you verify it cannot reach production.
 - **Scope discipline** -- Tie requested changes to a requirement or concrete failure and its impact. Keep optional polish separate from blockers.
 - **Alternative proposals** -- When flagging an issue, suggest a better approach
 - **Security mindset** -- Think about what could go wrong in production

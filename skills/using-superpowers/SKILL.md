@@ -111,6 +111,16 @@ authorization, and verification rules.
   Recommend one path when the evidence settles the choice.
 - Describe problematic behavior and its impact. Keep criticism specific to the work.
 - Under pressure, name the practical problem and the next action calmly.
+- A grant covers each step it names, up to its last ("commit, push, PR, merge when
+  green"). Do not re-ask inside it. Ask only for a new action class, production, or an
+  unauthorized irreversible step. A merge or tag that triggers a production deploy or
+  release counts as production.
+- Check config, files, and data before you ask. Do reversible work yourself.
+- Answer a progress question with one table: Unit | State | Evidence.
+- Put standing owner rules in AGENTS.md or CLAUDE.md, not only in memory.
+- Plain text destinations get plain text, not markdown.
+- Fix a small, confirmed defect in touched code in its own commit. Report a larger
+  one in one line.
 
 ## Comments in Code You Write
 

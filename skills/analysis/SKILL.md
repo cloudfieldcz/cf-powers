@@ -43,6 +43,7 @@ Compare custom work against the actual fit and operating cost of the existing op
 Save effort on speculative generality and polish. Preserve data integrity, secrets,
 authorization, necessary recovery, and basic usability. For each deliberate omission,
 record why it is safe and what concrete condition would justify revisiting it.
+On the architectural path, the scope brief records these omissions first (Phase 1, step 7).
 
 <HARD-GATE>
 Before implementation, present the concrete design and obtain approval unless
@@ -100,11 +101,13 @@ one-liner the user already specified needs no skill.
 | "The spike works, so I'll keep the code" | Approval to investigate does not authorize retaining production code. |
 | "It grew, but I'm almost done — no need to re-classify" | Hidden complexity upgrades the path mid-task. Stop and say so. |
 | "They approved the spike, so the follow-up change is approved too" | Reuse approval only when the actual design, scope, and execution match. |
+| "The roadmap names this mechanism, so it is a requirement" | It is a proposal. Run the scope validation tests before you design it. |
+| "The old system probably handled this edge case too" | Check its source. If it did not, do not add it. |
 
 ## The Process
 
 Phases 1-8 below are the **architectural** path. A spike stops at "present the
-probe, use or obtain approval, report". A bounded task uses Phase 1's dialogue and Phase 2's
+probe, use or obtain approval, report". A bounded task uses Phase 1's dialogue without the scope brief, and Phase 2's
 codebase exploration and presents its short design in chat. It does not enter
 Phase 3; continue implementation only within the approval boundary above.
 
@@ -112,16 +115,36 @@ Phase 3; continue implementation only within the approval boundary above.
 
 **Goal:** Understand what we're building and why before writing anything.
 
-**If the user already has a clear spec or design doc** — skip to Phase 2. Not every idea needs 20 questions.
+**If the user already has a clear spec or design doc** — skip the dialogue. Not every idea needs 20 questions.
+Run scope validation (step 7) first when the spec proposes mechanisms, guarantees, or threat models.
+Otherwise go to Phase 2.
 
 **If the idea is vague or open-ended:**
 
 1. Check out the current project state first (files, docs, recent commits)
 2. Before asking detailed questions, assess scope: if the request describes multiple independent subsystems (e.g., "build a platform with chat, file storage, billing, and analytics"), flag this immediately. Don't spend questions refining details of a project that needs to be decomposed first.
 3. If the project is too large for a single analysis, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then analyze the first sub-project through the normal flow. Each sub-project gets its own analysis → plan → implementation cycle.
-4. For appropriately-scoped projects, ask questions **one at a time** to refine the idea
+4. For appropriately-scoped projects, ask **one decision per question** to refine the idea
 5. Prefer **multiple choice questions** when possible, open-ended is fine too
 6. Focus on: purpose, constraints, success criteria, who benefits
+7. **Validate scope (architectural path).** Write the one-page brief from
+   [scope validation](scope-validation.md): user value, done-when, Core / Cut / Deferred /
+   Owner decides / Cost. Apply the five tests to each proposed mechanism. Failed mechanisms
+   go to Cut or Deferred. The owner approves the brief before Phase 2. Spikes and bounded
+   changes skip the brief.
+
+**How to ask questions:**
+
+- Look up what you can before you ask. Read the code, config, docs, and permitted data first.
+- Ask through the host's interactive question tool (`AskUserQuestion` on Claude Code).
+  Put your recommendation as the first option and mark it "(Recommended)".
+  Without such a tool, ask in chat in the same shape.
+- Ask a question alone when its answer changes the next question.
+- Batch independent questions into one call. Typical batches are the brief's
+  "Owner decides" items and open questions after exploration.
+- Each question carries one decision. "One at a time" means one decision per question,
+  not one tool call per turn.
+- Between questions, keep working on what the answers do not block.
 
 **Exploring approaches:**
 
@@ -136,7 +159,7 @@ Phase 3; continue implementation only within the approval boundary above.
 - Iterate until the user confirms
 
 **Key principles for Phase 1:**
-- **One question at a time** — don't overwhelm
+- **One decision per question** — dependent questions one by one, independent ones batched in the question tool
 - **YAGNI ruthlessly** — remove unnecessary features
 - **Explain the choice** — compare real tradeoffs; recommend the established path when the evidence settles the choice
 
@@ -162,6 +185,14 @@ Before writing anything, thoroughly explore the project:
 - Understand existing patterns, data models, and service layers
 - Map integration points and dependencies
 - Identify what will NOT change (equally important)
+
+**When a reference or legacy system exists, its behavior is the spec:**
+
+- Verify each behavior in its source code or data, not from memory or its docs alone.
+- When its behavior is unclear, ask the owner. Do not guess.
+- Do not invent cases, rules, or fallbacks that it did not have.
+- Do not call a component "legacy" or "unused" before you check its callers and data.
+- Record each intended deviation from it as a scope decision with its reason.
 
 ### Phase 3: Write the Analysis Document
 
@@ -399,8 +430,10 @@ Options:
 ## Key Principles
 
 - **Classify before you question** — Announce spike / bounded / architectural first, so your human partner can override the amount of process you're about to spend. Scale the artifact to the task; preserve design approval and reuse it when already supplied.
-- **Skip what's not needed** — If the user arrives with a clear spec, skip Phase 1 dialogue and go straight to codebase exploration + analysis.
-- **One question at a time** — During Phase 1, never overwhelm with multiple questions.
+- **Skip what's not needed** — If the user arrives with a clear spec, skip Phase 1 dialogue and go straight to codebase exploration + analysis. Validate scope first when that spec proposes mechanisms.
+- **One decision per question** — During Phase 1, ask dependent questions one by one. Batch independent questions in the host's question tool, recommendation first.
+- **Validate scope before design** — On the architectural path, the owner approves the scope brief before Phase 2. A proposed mechanism is a hypothesis until it passes the five tests.
+- **The reference system is the spec** — Verify its behavior in its source. Ask when unclear. Do not invent what it did not have.
 - **Phases, not micro-tasks** — Analysis groups work into logical phases. Micro-task breakdown belongs in writing-plans.
 - **NO implementation code** — Analysis describes WHAT and WHY, not HOW in code. Do not write implementation code, function bodies, or full code blocks. Use only: method signatures, interface definitions, pseudo-code, and short illustrative snippets. Detailed code belongs in the plan phase (writing-plans skill).
 - **File:line references** — Every affected file must have specific line references. Vague references are not acceptable.

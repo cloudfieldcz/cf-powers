@@ -178,7 +178,8 @@ You can still execute phases one at a time by hand if you prefer; the index file
 | **receiving-code-review** | When processing review feedback |
 | **dispatching-parallel-agents** | When facing independent parallel tasks |
 | **documenting-changes** | After implementation, before merge/PR — keep docs in sync with code |
-| **finishing-a-development-branch** | When ready to merge or create a PR |
+| **finishing-a-development-branch** | When ready to merge or create a PR; merge trains batch approved branches into one CI run |
+| **session-handoff** | Stop at a coherent point and write a paste-ready resume prompt for a fresh session |
 | **writing-skills** | When creating new skills |
 | **using-superpowers** | Injected automatically at session start |
 

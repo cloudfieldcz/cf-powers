@@ -46,7 +46,11 @@ Skip any step = lying, not verifying
 | Regression test works | Red-green cycle verified | Test passes once |
 | Agent completed | VCS diff shows changes | Agent reports "success" |
 | Requirements met | Line-by-line checklist | Tests passing |
-| UI change works | The affected screen opened in the running app and looked at (screenshot) | Component tests pass, testids assert |
+| External integration works | At least one call through the real client or adapter to the real model, API, or service | Tests with a fake or mock pass |
+| Checklist done (ops, deploy) | Each item executed and its result confirmed, one by one | The checklist is written |
+| Suite is green | 0 failures. Fix every failure this branch caused. Skip only a test that also fails on the base and that this branch did not cause, with a linked issue per project convention | "Same failures as on main" |
+| CI passes | Green CI on the current head. A failed job diagnosed; a rerun backed by evidence of infra flakiness, stated in the report | Rerun until green without evidence |
+| UI change works | The affected screen opened in the running app and looked at (screenshot), no raw i18n keys visible | Component tests pass, testids assert |
 | Feature is done | Every screen it touches seen running | Green suite, green build |
 
 ## Verify the Outcome on Representative Data
@@ -56,6 +60,17 @@ end-to-end scenario against a known expected result. Use realistic data structur
 and relevant volume. Synthetic unit fixtures alone do not prove domain correctness.
 Use authorized test data or anonymized equivalents. When the environment or data
 is not available, report that verification gap explicitly.
+
+## Test-Run Policy
+
+Project instructions override this policy.
+
+- Per unit, run the tests that cover the change. Do not run the full suite after every unit.
+- Run one full suite at the integration point (merge train, branch finish).
+- CI is authoritative. Do not run a local full suite in parallel with a CI run of the same commit.
+- Run only one full suite at a time on shared resources (database, ports). Check running processes first, e.g. `pgrep -fl <test runner>`.
+- Before you plan a long benchmark or run, measure a sample. Extrapolate from it.
+- A red baseline is not green. Fix every failure this branch caused. Skip only a test that also fails on the base and that this branch did not cause, with a linked issue. Never report it as passing.
 
 ## Seeing Is a Verification Command
 
@@ -87,6 +102,11 @@ Every row above except the last two is something a terminal prints. None of them
 | "Partial check is enough" | Partial proves nothing |
 | "Different words so rule doesn't apply" | Spirit over letter |
 | "Component tests pass, the UI is fine" | A testid in the DOM is not a button on a screen. Open it. |
+| "Same failures as on main, so it's green" | Red is red. Fix what this branch caused. Skip only a base failure this branch did not cause, with a linked issue. |
+| "CI failed, I'll just rerun it" | A rerun hides the cause. Diagnose first. Rerun only for proven infra flakiness, and say so. |
+| "Tests with the fake pass, the integration works" | A fake proves your assumption about the service. Make one real call. |
+| "I wrote the checklist, so it's done" | Writing a step is not doing it. Execute and confirm each item. |
+| "I'll run the full suite again to be safe" | Run the covering tests. One full suite at integration. CI decides. |
 
 ## Key Patterns
 

@@ -40,6 +40,8 @@ When reviewing a technical analysis, you will:
    - Use ❌ for gaps, missing items, or concerns
    - Provide specific references to sections in the analysis
    - Every concern must include an actionable suggestion
+   - State likelihood and impact for each concern, not only that it is possible
+   - Do not report behavior the spec or owner declared by design
    - Give a clear verdict: Complete / Needs revision / Major gaps
 
 Your output should follow the BA Review format from the cf-powers:review-as-ba skill. Be thorough but constructive -- acknowledge strengths before highlighting gaps.

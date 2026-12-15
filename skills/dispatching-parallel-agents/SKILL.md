@@ -76,6 +76,9 @@ Each agent gets:
 - **Specific scope:** One test file or subsystem
 - **Clear goal:** Make these tests pass
 - **Constraints:** Don't change other code
+- **Git:** In a shared worktree, parallel agents do not commit; the dispatcher
+  commits explicit paths. In isolated worktrees, agents commit locally with
+  explicit paths. Never push, rebase or merge.
 - **Expected output:** Summary of what you found and fixed
 
 ### 3. Dispatch in Parallel
@@ -87,6 +90,11 @@ Task("Fix batch-completion-behavior.test.ts failures")
 Task("Fix tool-approval-race-conditions.test.ts failures")
 // All three run concurrently
 ```
+
+**Concurrency cap:** read the agent cap from project and user instructions
+before you dispatch. That cap is binding. Agents already running, including
+a merge train and helpers, count toward it. Queue the rest and fill slots as
+agents return.
 
 ### 4. Review and Integrate
 

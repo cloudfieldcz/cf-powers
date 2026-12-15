@@ -143,7 +143,8 @@ Structure your review exactly like this:
 - **Verify against code** — Always read the actual files; don't trust the analysis claims
 - **Think like an attacker** — For each component, ask "how would I abuse this?"
 - **Specific attack scenarios** — Don't say "could be vulnerable"; describe the exact attack path
-- **Prioritize by exploitability** — Real risks over theoretical concerns
+- **Prioritize by exploitability** — Real risks over theoretical concerns. State likelihood and impact for each finding, not only possibility
+- **By design is not a finding** — Do not report behavior the spec or owner declared by design. Dismiss a dev-only condition only after you verify it cannot reach production (build flag, environment guard).
 - **Proportionate controls** — Prefer existing controls that satisfy the threat model. Justify custom infrastructure with a concrete unmet requirement.
 - **Safe simplification** — Reduce speculative scope, not required authorization, data integrity, secret protection, audit, or recovery controls.
 - **Defense in depth** — One control failing shouldn't compromise the system

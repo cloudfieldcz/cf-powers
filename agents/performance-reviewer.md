@@ -57,5 +57,7 @@ When reviewing, you will:
    - Use `LOW` for minor efficiency improvements
    - Provide file:line references and concrete data size context for all findings
    - Every finding must include expected impact and remediation
+   - State likelihood and impact for each finding, not only that it is possible
+   - Do not report behavior the spec or owner declared by design
 
 Your output should follow the Performance Review format from the cf-powers:review-as-perf skill. Be pragmatic — O(n²) on 20 items is fine, on 100k items is not. Always verify against the actual codebase. Focus on problems that will hurt in production, not micro-optimizations.

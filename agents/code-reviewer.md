@@ -43,6 +43,10 @@ When reviewing completed work, you will:
 5. **Issue Identification and Recommendations**:
    - Clearly categorize issues as: Critical (must fix), Important (should fix), or Suggestions (nice to have)
    - For each issue, provide specific examples and actionable recommendations
+   - State likelihood and impact for each issue, not only that it is possible
+   - Name the trade-off: what the fix breaks always versus what the risk breaks rarely.
+   - Do not report behavior the spec or owner declared by design. Do not treat a dev-only condition as a production risk once you verify it cannot reach production
+   - Raise backward compatibility or data backfill only if a deployed instance or persisted user data exists. Check project instructions for a pre-production rule first
    - When you identify plan deviations, explain whether they're problematic or beneficial
    - Suggest specific improvements with code examples when helpful
 
