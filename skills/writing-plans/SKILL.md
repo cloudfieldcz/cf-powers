@@ -25,9 +25,9 @@ worktree via the runtime reference. On main/master, obtain the user's branch
 choice before writing unless they already explicitly authorized work there.
 Preserve their workspace choice.
 
-**Events (optional):** run `bash ../../bin/emit-event --check`. Only if it prints a folder,
-read [events](../using-superpowers/references/events.md) and emit `step.started`
-(`step=plan`) now and `step.finished` (`step=plan`, result) at the Execution Handoff.
+**Events (optional):** run `bash ../../bin/emit-event --check`. Only if it prints
+`fabriika: <folder>`, read [events](../using-superpowers/references/events.md). Then emit
+`step.started` now and `step.finished` at the Execution Handoff.
 
 **IMPORTANT:** The index file is the central orchestration point. Each unit plan must be self-contained — an executor should be able to pick up any single plan file and implement it without reading other plans.
 

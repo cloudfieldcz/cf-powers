@@ -112,10 +112,9 @@ codebase exploration and presents its short design in chat. It does not enter
 Phase 3; continue implementation only within the approval boundary above.
 
 **Events (optional):** on the architectural path, run `bash ../../bin/emit-event --check`
-before Phase 1. Only if it prints a folder, read
-[events](../using-superpowers/references/events.md) and emit `step.started`
-(`step=analysis`) now, one `review.verdict` (reviewer, verdict, critical, important,
-minor) per returned review in Phase 6, and `step.finished` (`step=analysis`, result) at Phase 8.
+before Phase 1. Only if it prints `fabriika: <folder>`, read
+[events](../using-superpowers/references/events.md). Then emit `step.started` now, one
+`review.verdict` per returned review in Phase 6, and `step.finished` at Phase 8.
 
 ### Phase 1: Understanding the Idea
 

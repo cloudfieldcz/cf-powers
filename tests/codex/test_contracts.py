@@ -56,6 +56,7 @@ class EventContract(unittest.TestCase):
             text = path.read_text()
             if self.TYPE.search(text):
                 self.assertIn('../../bin/emit-event --check', text, path)
+                self.assertIn('fabriika: <folder>', text, path)
                 self.assertIn('../using-superpowers/references/events.md', text, path)
                 for script in re.findall(r'bash (\.\./\.\./bin/[a-z-]+)', text):
                     self.assertTrue((path.parent / script).resolve().is_file(), script)

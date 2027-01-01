@@ -18,10 +18,12 @@ so the work continues while the answer is open.
 | Code, config, docs or data answer it | Look it up. Do not ask |
 | Reversible, and no one else has to know | Decide. Record it where the workflow records rulings |
 | A person knows it better, and a wrong guess costs only rework | Ask with `blocking: false`. Continue on the assumption |
-| A wrong guess is irreversible, or every path is a guess | Ask with `blocking: true`. Park the unit |
+| A wrong guess has a lasting cost, or every path is a guess | Ask with `blocking: true`. Park the unit |
 
-An approval is not a question. Design approval, a merge, a production or destructive
-step keep their own gates. Silence never approves them.
+**An approval is not a question.** A destructive step, a security-sensitive step, a merge,
+a publish or a design approval goes to the person in the session only. Never write it with
+`ask-question` or into a question file. Silence, an answer file or an inbox command never
+approves it.
 
 ## The format
 
@@ -43,14 +45,16 @@ Every question has these parts, one decision per question:
 
 ## Where to ask
 
-1. **Interactive question tool** (`AskUserQuestion` on Claude Code): use it. Batch
-   independent questions into one call. Ask alone a question that changes the next one.
-2. **No such tool:** write the question in the format above to
+1. **A person is present in the session and the host has an interactive question tool**
+   (`AskUserQuestion` on Claude Code): use it. Batch independent questions into one call.
+   Ask alone a question that changes the next one. The call waits for the person, so never
+   use it in an unattended run.
+2. **Nobody can answer now, or there is no such tool:** write the question and continue on
+   the assumption. Repeat it in your final message. Write it in the format above to
    `docs/plans/YYYY-MM-DD-<topic>-questions.md`, or to the project's own place for open
-   questions. Repeat it in your final message. Continue on the assumption.
-3. **An observer is on** (`bash ../../bin/emit-event --check` prints a folder): also
-   write the question with `bash ../../bin/ask-question`. See
-   [events](../using-superpowers/references/events.md). Its answer can come first.
+   questions. When `bash ../../bin/emit-event --check` prints `fabriika: <folder>`, also
+   write it with `bash ../../bin/ask-question`
+   ([events](../using-superpowers/references/events.md)).
 
 When the answer arrives, replace `open` with it and fix the work that the assumption got
 wrong.
@@ -62,8 +66,8 @@ wrong.
 - End the turn only when nothing else can run. List the open questions last.
 
 cf-powers:subagent-driven-development and cf-powers:executing-plans do not wait on a
-human. Inside them a blocking question is allowed only at the four stops they define.
-Everything else stays a `Ruling:`.
+human. Three of their four stops are approvals. Only the fourth, a plan where every path is
+a guess, can be a blocking question. Everything else stays a `Ruling:`.
 
 A leaf subagent does not ask the owner. It returns the question to its dispatcher.
 

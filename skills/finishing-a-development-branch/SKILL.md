@@ -218,11 +218,11 @@ or when the project uses trains. Project merge and CI policy override these step
 Members skip Step 1's full suite; the train CI is the full suite.
 If the train CI is red, diagnose it. Drop the breaking member, rebuild the train, and run CI once more.
 
-**Events (optional):** run `bash ../../bin/emit-event --check`. Only if it prints a folder,
-read [events](../using-superpowers/references/events.md) and emit `train.started` (train,
-branch, issues) at step 1, `train.pr_opened` (pr) when the train's PR exists, `train.check`
-(check, result) for each CI result, `train.failed` (reason) on red, `train.member_dropped`
-(member, reason) on a drop, and `train.merged` (pr) after step 6.
+**Events (optional):** run `bash ../../bin/emit-event --check`. Only if it prints
+`fabriika: <folder>`, read [events](../using-superpowers/references/events.md). Then emit
+`train.started` at step 1, `train.pr_opened` when the train's PR exists, `train.check` for
+each CI result, `train.failed` on red, `train.member_dropped` on a drop, and `train.merged`
+after step 6.
 
 A train counts as one concurrency slot. Do not trigger CI for docs-only changes when
 the project's CI supports path filters.
