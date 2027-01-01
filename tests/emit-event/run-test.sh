@@ -313,5 +313,76 @@ out="$(cd "${C}" && env -u FABRIIKA_DIR bash "${INBOX}" run=m11)"
 case "${out}" in *evil*) : ;; *) fail "untracked inbox ignored: ${out}" ;; esac
 echo "PASS: inbox6 tracked inbox"
 
-#ASK
+# ============================ ask-question ===================================
+A="${WORK}/ask-case"
+export FABRIIKA_DIR="${A}"
+AE="${A}/runs/m11/events.jsonl"
+
+# --- ask1: no config prints nothing ------------------------------------------
+silent "${WORK}/plain" env -u FABRIIKA_DIR bash "${ASK}" run=m11 question=Q assumption=A
+echo "PASS: ask1 no config"
+
+# --- ask2: the question file, the printed id and the event -------------------
+id="$(bash "${ASK}" run=m11 'question=Který "sloupec"?' 'option=A, doporučeno' option=B assumption=A \
+  blocking=true kind=product milestone=M11 epic=E4 unit=U14a issue=916 issues=916,917 agent=ctl \
+  link=docs/a.md link=src/b.ts:12)"
+[ "${id}" = Q-m11-1 ] || fail "id: ${id}"
+Q="${A}/questions/Q-m11-1.json"
+json_eq "${Q}" 0 v 1
+json_eq "${Q}" 0 id '"Q-m11-1"'
+json_eq "${Q}" 0 run '"m11"'
+json_eq "${Q}" 0 question '"Který \"sloupec\"?"'
+json_eq "${Q}" 0 options '["A, doporučeno","B"]'
+json_eq "${Q}" 0 assumption '"A"'
+json_eq "${Q}" 0 blocking true
+json_eq "${Q}" 0 kind '"product"'
+json_eq "${Q}" 0 context '{"milestone":"M11","epic":"E4","unit":"U14a","agent":"ctl","issue":916,"issues":[916,917],"links":["docs/a.md","src/b.ts:12"]}'
+json_eq "${AE}" 1 type '"question.asked"'
+json_eq "${AE}" 1 unit '"U14a"'
+json_eq "${AE}" 1 issue 916
+json_eq "${AE}" 1 data '{"id":"Q-m11-1","blocking":true}'
+[ "$(bash "${ASK}" run=m11 question=Q assumption=A)" = Q-m11-2 ] || fail "second id"
+json_eq "${A}/questions/Q-m11-2.json" 0 blocking false
+json_eq "${A}/questions/Q-m11-2.json" 0 context null
+# A run whose slug extends this one has its own numbers.
+[ "$(bash "${ASK}" run=m11-7 question=Q assumption=A)" = Q-m11-7-1 ] || fail "extended run slug"
+[ "$(bash "${ASK}" run=m11 question=Q assumption=A)" = Q-m11-3 ] || fail "third id"
+echo "PASS: ask2 question file"
+
+# --- ask3: an invalid question gives no id, no file, one line on stderr ------
+before="$(find "${A}" -type f | sort)"
+long="$(printf 'č%.0s' $(seq 1 2001))"
+refused() {
+  local out err rc=0
+  out="$(bash "${ASK}" "$@" 2>"${WORK}/err")" || rc=$?
+  err="$(cat "${WORK}/err")"
+  [ "${rc}" -eq 0 ] && [ -z "${out}" ] && [ -n "${err}" ] || fail "not refused (${rc}, '${out}', '${err}'): ${*:0:60}"
+}
+refused run=m11 question=Q
+refused run=m11 assumption=A
+refused run=m11 question=Q assumption=A blocking=maybe
+refused run=m11 question=Q assumption=A kind=other
+refused run=m11 question=Q assumption=A option=1 option=2 option=3 option=4 option=5 option=6 option=7
+refused run=m11 "question=${long}" assumption=A
+refused run=../x question=Q assumption=A
+[ "$(find "${A}" -type f | sort)" = "${before}" ] || fail "a refused question wrote a file"
+[ "$(bash "${ASK}" run=len "question=${long%č}" assumption=A)" = Q-len-1 ] || fail "2000 characters refused"
+echo "PASS: ask3 invalid questions"
+
+# --- ask4: parallel writers get distinct ids, no temporary file stays --------
+for i in $(seq 1 12); do bash "${ASK}" run=par "question=q${i}" assumption=A > "${WORK}/id.${i}" & done
+wait
+[ "$(cat "${WORK}"/id.* | sort -u | wc -l | tr -d ' ')" = 12 ] || fail "duplicate ids: $(cat "${WORK}"/id.*)"
+[ "$(ls "${A}/questions" | grep -c '^Q-par-')" = 12 ] || fail "want 12 question files"
+for f in "${A}"/questions/Q-par-*.json; do json_eq "${f}" 0 run '"par"'; done
+[ -z "$(find "${A}" -name '.tmp*')" ] || fail "temporary files stayed"
+echo "PASS: ask4 parallel"
+
+# --- ask5: unwritable folder -------------------------------------------------
+if [ "$(id -u)" -ne 0 ]; then
+  silent "${WORK}" env FABRIIKA_DIR="${WORK}/ro" bash "${ASK}" run=m11 question=Q assumption=A
+  mkdir -p "${WORK}/ro2/questions"; chmod 555 "${WORK}/ro2/questions"
+  silent "${WORK}" env FABRIIKA_DIR="${WORK}/ro2" bash "${ASK}" run=m11 question=Q assumption=A
+fi
+echo "PASS: ask5 unwritable folder"
 echo "ALL PASS"

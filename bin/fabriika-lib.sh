@@ -23,6 +23,18 @@ fab_is_int() {
 
 fab_is_positive_int() { fab_is_int "$1" && [ "$1" -gt 0 ]; }
 
+# Set FAB_LIST to the valid issue numbers of a comma list: "916,#917" gives 916,917.
+fab_int_list() {
+  local items item
+  FAB_LIST=""
+  IFS=', ' read -r -a items <<< "$1"
+  for item in ${items[@]+"${items[@]}"}; do
+    item=${item#\#}
+    fab_is_positive_int "$item" && FAB_LIST="${FAB_LIST:+$FAB_LIST,}$item"
+  done
+  return 0
+}
+
 # Print the contract folder: FABRIIKA_DIR, or the nearest .fabriika/ above the
 # working directory. Walk-up skips a folder of another user: its inbox could
 # steer this agent from a shared parent such as /tmp.

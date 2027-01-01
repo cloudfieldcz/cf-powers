@@ -55,17 +55,10 @@ for arg in "$@"; do
     agent) agent=$value ;;
     parent) parent=$value ;;
     step) case "$value" in analysis|review|plan|tdd|tests|fix|train) step=$value ;; esac ;;
-    issue) value=${value#\#}; fab_is_positive_int "$value" && issue=$value ;;
+    issue) fab_is_positive_int "${value#\#}" && issue=${value#\#} ;;
     round) fab_is_positive_int "$value" && round=$value ;;
     max) fab_is_positive_int "$value" && max=$value ;;
-    issues)
-      issues=""
-      IFS=', ' read -r -a items <<< "$value"
-      for item in ${items[@]+"${items[@]}"}; do
-        item=${item#\#}
-        fab_is_positive_int "$item" && issues="${issues:+$issues,}$item"
-      done
-      ;;
+    issues) fab_int_list "$value"; issues=$FAB_LIST ;;
     *)
       if [ "$value" = true ] || [ "$value" = false ] || fab_is_int "$value"; then
         FAB_JSON=$value
