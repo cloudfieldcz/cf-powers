@@ -26,3 +26,7 @@ brief=$(printf '%s\n' "$out" | sed -n 's/^wrote \(.*\): [0-9][0-9]* lines$/\1/p'
 
 echo "brief: $brief"
 echo "base: $(git rev-parse HEAD)"
+
+# Optional observer, docs/fabriika-contract.md. It never changes this result.
+bash "$(dirname "$0")/../../../bin/emit-event" step.started "default_run=$(basename "$plan" .md)" \
+  step=tdd "task=$n" >/dev/null 2>&1 || true

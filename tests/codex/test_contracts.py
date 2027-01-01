@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -32,8 +33,34 @@ class PluginContracts(unittest.TestCase):
         self.assertEqual((plugin / codex['skills']).resolve(), ROOT / 'skills')
         for role in ['code', 'business-analyst', 'developer', 'security', 'performance']:
             self.assertTrue((plugin / f'agents/{role}-reviewer.md').is_file())
-        for ref in ['runtime', 'claude-code-tools', 'codex-tools', 'technical-english']:
+        for ref in ['runtime', 'claude-code-tools', 'codex-tools', 'technical-english', 'events']:
             self.assertTrue((plugin / f'skills/using-superpowers/references/{ref}.md').is_file())
+
+class EventContract(unittest.TestCase):
+    TYPE = re.compile(r'`((?:run|unit|agent|step|review|fix|train|question|answer|command)\.[a-z_]+)`')
+
+    def test_schemas_parse(self):
+        names = {p.stem for p in (ROOT / 'docs/fabriika-contract/schemas').glob('*.json')
+                 if json.loads(p.read_text())['$id'].startswith('urn:fabriika:contract:v1:')}
+        self.assertEqual(names, {f'{n}.schema' for n in ['event', 'question', 'answer', 'command', 'ack']})
+
+    def test_skills_use_documented_events(self):
+        contract = set(self.TYPE.findall((ROOT / 'docs/fabriika-contract.md').read_text()))
+        reference = (ROOT / 'skills/using-superpowers/references/events.md').read_text()
+        self.assertLessEqual(set(self.TYPE.findall(reference)), contract)
+        for path in (ROOT / 'skills').glob('*/SKILL.md'):
+            self.assertLessEqual(set(self.TYPE.findall(path.read_text())), contract, path)
+
+    def test_skills_that_emit_gate_on_the_check(self):
+        for path in (ROOT / 'skills').glob('*/SKILL.md'):
+            text = path.read_text()
+            if self.TYPE.search(text):
+                self.assertIn('../../bin/emit-event --check', text, path)
+                self.assertIn('fabriika: <folder>', text, path)
+                self.assertIn('../using-superpowers/references/events.md', text, path)
+                for script in re.findall(r'bash (\.\./\.\./bin/[a-z-]+)', text):
+                    self.assertTrue((path.parent / script).resolve().is_file(), script)
+
 
 class IntegrityBehavior(unittest.TestCase):
     def setUp(self):

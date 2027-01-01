@@ -20,7 +20,8 @@ class HarnessTests(unittest.TestCase):
 
     def test_trigger_repositories_have_real_inputs(self):
         for skill in ('analysis', 'systematic-debugging', 'test-driven-development',
-                      'writing-plans', 'executing-plans', 'requesting-code-review', 'dispatching-parallel-agents'):
+                      'writing-plans', 'executing-plans', 'requesting-code-review', 'dispatching-parallel-agents',
+                      'asking-questions'):
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp) / 'repo'
                 subprocess.run(['python3', str(HERE / 'prepare-fixture.py'), str(root), skill], check=True)
@@ -28,6 +29,8 @@ class HarnessTests(unittest.TestCase):
                 if skill in ('writing-plans', 'executing-plans'):
                     self.assertTrue((root / 'requirements.md').is_file())
                     self.assertEqual((root / 'docs/plans/validation-plan.md').is_file(), skill == 'executing-plans')
+                if skill == 'asking-questions':
+                    self.assertIn('not decided', (root / 'docs/plans/tax-export.md').read_text())
                 if skill == 'requesting-code-review':
                     count = subprocess.check_output(['git', '-C', str(root), 'rev-list', '--count', 'HEAD'], text=True)
                     self.assertEqual(count.strip(), '2')

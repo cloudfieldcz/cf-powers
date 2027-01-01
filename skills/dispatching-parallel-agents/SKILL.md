@@ -96,6 +96,12 @@ before you dispatch. That cap is binding. Agents already running, including
 a merge train and helpers, count toward it. Queue the rest and fill slots as
 agents return.
 
+**Events (optional):** run `bash ../../bin/emit-event --check`. Only if it prints
+`fabriika: <folder>`, read [events](../using-superpowers/references/events.md).
+Then emit `agent.started` per dispatch, `agent.finished` per return,
+`review.verdict` per returned review, and `fix.round` after an agent that you
+resumed with findings returns.
+
 ### 4. Review and Integrate
 
 When agents return:

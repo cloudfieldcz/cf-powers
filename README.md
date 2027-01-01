@@ -171,6 +171,7 @@ You can still execute phases one at a time by hand if you prefer; the index file
 | **subagent-driven-development** | Fast parallel execution with two-stage review |
 | **orchestrator** | Any job too big for one session — plan index, migration, bug batch, audit; delegates each unit to subagents |
 | **choosing-subagent-models** | Before model selection or dispatch — maps mechanical / implementation / judgment tiers to Claude and Codex models |
+| **asking-questions** | An open decision needs a person — one question format with a recommendation and a working assumption |
 | **test-driven-development** | During implementation (RED-GREEN-REFACTOR) |
 | **systematic-debugging** | When encountering bugs or test failures |
 | **verification-before-completion** | Before claiming work is done |
@@ -182,6 +183,15 @@ You can still execute phases one at a time by hand if you prefer; the index file
 | **session-handoff** | Stop at a coherent point and write a paste-ready resume prompt for a fresh session |
 | **writing-skills** | When creating new skills |
 | **using-superpowers** | Injected automatically at session start |
+
+## Following a Run From Outside (optional)
+
+Put an empty `.fabriika/` folder in a product folder, or set `FABRIIKA_DIR` to its absolute
+path. The execution skills then append progress events there, write their open questions as
+files, and read answers and four commands (pause, resume, reorder, prompt) between units.
+Any tool can read the files; the [contract](docs/fabriika-contract.md) describes them. Without the
+folder nothing changes. Keep the folder out of
+git and writable only by you (`chmod go-w`); otherwise the feature stays off.
 
 ## Updating
 

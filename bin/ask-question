@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Write one question to <contract folder>/questions/Q-<run>-<n>.json, emit
+# question.asked and print the id. Without a contract folder, or when the write
+# fails, the script prints no id, and the caller asks in its normal way.
+# It always exits 0.
+#
+# Usage: bash ask-question run=NAME question=TEXT assumption=TEXT [key=value ...]
+#
+#   question=TEXT     one decision, at most 2000 characters
+#   assumption=TEXT   what the agent does when nobody answers
+#   blocking=true     the unit waits for the answer; default false
+#   kind=KIND         product, expert or technical
+#   option=TEXT       repeat it, at most 6 times; the recommendation is first
+#   link=PATH         repeat it
+#   milestone epic unit issue issues agent
+#                     where the question belongs
+#
+# An invalid question gives one line on stderr and no id.
+# Contract: docs/fabriika-contract.md
+# shellcheck disable=SC1007,SC1091,SC2034
+
+here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
+. "$here/fabriika-lib.sh" 2>/dev/null || exit 0
+fab_dir 2>/dev/null || exit 0
+dir=$FAB_DIR
+
+refuse() { echo "ask-question: $1; nothing written" >&2; exit 0; }
+
+run=${FABRIIKA_RUN:-default}
+unit=${FABRIIKA_UNIT:-}
+question="" assumption="" blocking=false kind=""
+milestone="" epic="" agent="" issue="" issues=""
+options="" option_count=0 links=""
+
+for arg in "$@"; do
+  key=${arg%%=*}
+  value=${arg#*=}
+  [ "$key" != "$arg" ] && [ -n "$value" ] || continue
+  case "$key" in
+    run|question|assumption|blocking|kind|milestone|epic|unit|agent)
+      printf -v "$key" '%s' "$value" ;;
+    option)
+      fab_json "$value"
+      options="${options:+$options,}$FAB_JSON"
+      option_count=$((option_count + 1))
+      ;;
+    link)
+      fab_json "$value"
+      links="${links:+$links,}$FAB_JSON"
+      ;;
+    issue) fab_is_positive_int "${value#\#}" && issue=${value#\#} ;;
+    issues) fab_int_list "$value"; issues=$FAB_LIST ;;
+  esac
+done
+
+fab_valid_id "$run" || refuse "bad run slug"
+[ -n "$question" ] && [ -n "$assumption" ] || refuse "question= and assumption= are required"
+case "$blocking" in true|false) ;; *) refuse "blocking= is true or false" ;; esac
+case "$kind" in ''|product|expert|technical) ;; *) refuse "kind= is product, expert or technical" ;; esac
+[ "$option_count" -le 6 ] || refuse "more than 6 options"
+# The limit counts characters. UTF-8 continuation bytes do not start one.
+[ "$(printf '%s' "$question" | tr -d '\200-\277' | wc -c)" -le 2000 ] || refuse "question is longer than 2000 characters"
+
+context=""
+for key in milestone epic unit agent; do
+  [ -n "${!key}" ] || continue
+  fab_json "${!key}"
+  context="${context:+$context,}\"$key\":$FAB_JSON"
+done
+[ -z "$issue" ] || context="${context:+$context,}\"issue\":$issue"
+[ -z "$issues" ] || context="${context:+$context,}\"issues\":[$issues]"
+[ -z "$links" ] || context="${context:+$context,}\"links\":[$links]"
+
+fab_json "$question"
+body="\"ts\":\"$(fab_ts)\",\"run\":\"$run\",\"question\":$FAB_JSON"
+[ -z "$context" ] || body="$body,\"context\":{$context}"
+[ -z "$options" ] || body="$body,\"options\":[$options]"
+fab_json "$assumption"
+body="$body,\"assumption\":$FAB_JSON,\"blocking\":$blocking"
+[ -z "$kind" ] || body="$body,\"kind\":\"$kind\""
+
+n=1
+for path in "$dir/questions/Q-$run-"*.json; do
+  used=${path##*/Q-"$run"-}
+  used=${used%.json}
+  fab_is_int "$used" && [ "$used" -ge "$n" ] && n=$((used + 1))
+done
+mkdir -p "$dir" 2>/dev/null
+# fab_create fails when another writer took the number first. It also fails when
+# the folder is not writable; then the file does not exist and the loop ends.
+until fab_create "$dir/questions/Q-$run-$n.json" "{\"v\":1,\"id\":\"Q-$run-$n\",$body}" 2>/dev/null; do
+  [ -e "$dir/questions/Q-$run-$n.json" ] || [ -L "$dir/questions/Q-$run-$n.json" ] || exit 0
+  n=$((n + 1))
+done
+
+bash "$here/emit-event" question.asked "run=$run" "milestone=$milestone" "epic=$epic" "unit=$unit" \
+  "agent=$agent" "issue=$issue" "issues=$issues" "id=Q-$run-$n" "blocking=$blocking"
+echo "Q-$run-$n"

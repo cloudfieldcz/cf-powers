@@ -50,7 +50,12 @@ Four things stop you, and only these: an irreversible or destructive
 operation; a security-sensitive action; a side effect outside this repository
 that norms say you ask about first (a merge, a push to a shared branch, a
 publish); and a plan so broken that every path forward is a guess. For those,
-stop and ask.
+stop and ask. Everything else stays a ruling.
+
+The first three stops are approvals. Ask the person in this session, never
+through a question file or `ask-question`. No answer file and no inbox command
+satisfies them. Only the fourth stop can be a blocking question
+(cf-powers:asking-questions).
 
 ## When to Use
 
@@ -109,6 +114,10 @@ run a bundled script through `bash`: packagers can remove the execute bit.
   `task-done` writes it from the path recorded in `<workspace>/plan-path`, so
   every spelling of one plan gives the same line.
 - `git clean -fdx` deletes the workspace. If that happens, recover from `git log`.
+- **Events (optional):** run `bash ../../bin/emit-event --check`. Unless it prints
+  `fabriika: <folder>`, skip every `emit` line below. Otherwise read
+  [events](../using-superpowers/references/events.md), which has the arguments.
+  `task-start` and `task-done` emit their own events.
 
 Read the plan once. Note its Global Constraints and Review Focus, and create a
 todo per task. Read the **Analysis** that the plan header names. Conflicts in
@@ -185,6 +194,7 @@ against the package, as a separate pass after the last task. Write
 Say in your final message that independent review is unavailable, not passed,
 and keep the package for a later independent review.
 
+Emit `review.verdict`.
 Re-grade each finding by its effect on a person who uses the software, not by
 the label. Then:
 
@@ -192,8 +202,8 @@ the label. Then:
   write a test that reproduces the finding, watch it fail, make it pass, then
   run the tests that cover the fix. Record
   `Final: fixed <finding> — <test> RED→GREEN, covering <N>/<N>`. After the
-  last fix, run the full suite once. Record `Final: suite <N>/<N>`. There is
-  no re-review and no second pass.
+  last fix, run the full suite once. Record `Final: suite <N>/<N>`. Emit
+  `fix.round`. There is no re-review and no second pass.
 - **A finding you decide not to fix** is a ruling:
   `Final: Ruling: <finding> — <why the code stands> — <cost if wrong>`.
 - **Minor:** polish or style. Do not fix. Record

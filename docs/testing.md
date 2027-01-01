@@ -11,6 +11,7 @@ python3 tests/skill-triggering/test_outcomes.py
 bash tests/executing-plans-scripts/run-test.sh
 bash tests/sdd-scripts/run-test.sh
 bash tests/orchestrator-scripts/run-test.sh
+bash tests/emit-event/run-test.sh
 bash tests/systematic-debugging/run-test.sh
 bash tests/integrity/run-test.sh
 bash tests/codex/run-test.sh

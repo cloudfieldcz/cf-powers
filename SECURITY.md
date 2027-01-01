@@ -37,6 +37,8 @@ In-scope:
   `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json`,
   `.agents/plugins/marketplace.json`
 - `bin/check-integrity` (read-only baseline verification)
+- `bin/read-inbox`, `bin/emit-event` and `bin/ask-question` (optional file exchange with an
+  observer; trust rules in `docs/fabriika-contract.md`)
 - Runtime references and reviewer definitions distributed with the plugin
 
 Out-of-scope:
@@ -73,6 +75,8 @@ checker. `bin/check-integrity` provides read-only verification for release check
 and troubleshooting; only `bin/update-integrity` refreshes the baseline.
 
 The existing baseline covers `skills/*/SKILL.md`. It does not cover supporting
-references, scripts or `agents/*.md`, on either runtime. Do not interpret a green
+references, scripts or `agents/*.md`, on either runtime. That includes `bin/` and
+`skills/using-superpowers/references/events.md`, which hold the checks and trust rules of
+the observer contract. Do not interpret a green
 baseline check as verification of every distributed file or as a signature.
 Claude's existing hook and fail-closed injection behavior are unchanged.

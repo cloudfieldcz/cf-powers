@@ -34,7 +34,12 @@ Four things stop you, and only these: an irreversible or destructive
 operation; a security-sensitive action; a side effect outside this
 repository that norms say you ask about first (a merge, a push to a shared
 branch, a publish); and a plan so broken that every path forward is a
-guess. For those, stop and ask.
+guess. For those, stop and ask. Everything else stays a ruling.
+
+The first three stops are approvals. Ask the person in this session, never
+through a question file or `ask-question`. No answer file and no inbox command
+satisfies them. Only the fourth stop can be a blocking question
+(cf-powers:asking-questions).
 
 ## When to Use
 
@@ -169,6 +174,9 @@ a ledger file, not only in todos.
   trust the ledger and `git log` over your own recollection.
 - `git clean -fdx` will destroy the workspace (it's git-ignored scratch); if
   that happens, recover from `git log`.
+- **Events (optional):** run `bash ../../bin/emit-event --check`. Unless
+  it prints `fabriika: <folder>`, skip every `emit` line below. Otherwise read
+  [events](../using-superpowers/references/events.md), which has the arguments.
 
 Read the plan once, note its context and Global Constraints, and create a
 todo per task. If the plan names an **Analysis** (cf-powers:writing-plans puts
@@ -281,14 +289,14 @@ and fix-round diffs need it.
 - If an earlier task parked a finding in the area this task touches, carry
   a pointer to that ledger entry in the dispatch.
 - Record the implementer's agent identity from the dispatch result —
-  fix-loop rounds 1-3 resume this agent.
+  fix-loop rounds 1-3 resume this agent. Emit `agent.started`.
 - Never dispatch multiple implementation subagents in parallel (conflicts).
 
 Template: [implementer-prompt.md](implementer-prompt.md)
 
 ### 2. Handle the report
 
-Implementer subagents report one of four statuses. Handle each appropriately:
+Implementer subagents report one of four statuses. Emit `agent.finished`, then handle each appropriately:
 
 **DONE:** Generate the review package (`bash scripts/review-package PLAN_FILE BASE HEAD`, from this skill's directory — it prints the unique file path it wrote; BASE is the commit you recorded before dispatching the implementer — never `HEAD~1`, which silently drops all but the last commit of a multi-commit task), then dispatch the task reviewer with the printed path. Exit 3 means the range is empty or BASE is not an ancestor of HEAD. Usually the implementer or fixer made no commit, or HEAD is on the wrong branch. Check before you re-dispatch.
 
@@ -352,6 +360,8 @@ complete: you hold the plan and cross-task context the reviewer
 lacks. If you confirm an item is a real gap, treat it as a failed spec
 review — it enters the fix loop with the other findings.
 
+Emit `review.verdict` for each task review and for the final review.
+
 Template: [task-reviewer-prompt.md](task-reviewer-prompt.md)
 
 ### 4. The fix loop
@@ -413,6 +423,7 @@ deferred minor, and your final message reports it to your human partner.
 
 **After each round,** append to the ledger:
 `Task <N>: fix round <R>/5 (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`
+Emit `fix.round`, chained to the append. Do the same for the final review's fix wave.
 
 Never fix findings yourself in the controller session — your context stays
 clean for coordination, and controller fixes skip review.
