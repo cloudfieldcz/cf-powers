@@ -163,6 +163,19 @@ only coordinates.
    `role:` line the role is `orchestrator`. The line `role: invalid` means a
    wrong value of `FABRIIKA_ROLE`: you are not the orchestrator of the run, and
    you tell your human partner.
+8. **Refresh the base.** Do this before you dispatch the first unit. A
+   repository without a remote skips this step.
+   - Run `git fetch origin`.
+   - When the checkout is on the base branch (for example `main`) and is clean,
+     run `git merge --ff-only origin/<base>`.
+   - Start every unit branch from the fetched `origin/<base>`, never from a
+     stale local branch. Do the same for an integration branch that the job
+     creates.
+   - If the base checkout has local changes, or commits that the remote does
+     not have, do not reset, stash or discard them. Tell your human partner.
+     Continue from `origin/<base>` in a worktree only when that loses nothing.
+   - On a resume, fetch again. Do not move a unit branch or an integration
+     branch that exists.
 
 ## Owner Questions and Rules
 

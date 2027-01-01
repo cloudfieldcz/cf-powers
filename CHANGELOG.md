@@ -30,6 +30,9 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   The line stands before `run: <slug>`, which stays the last line.
 
 ### Changed
+- `orchestrator` refreshes the base before the first unit: `git fetch origin`, a
+  fast-forward of a clean base checkout, and every new branch from `origin/<base>`. It
+  never resets, stashes or discards local work, and it does not move a branch that exists.
 - `orchestrator` reads the role from the check. A session with another role than
   `orchestrator` emits neither `run.started` nor `run.finished`, and the run ledger holds
   the role of the session. A resume prompt names the role; the starter of the next
