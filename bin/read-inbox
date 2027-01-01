@@ -14,11 +14,12 @@
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
 . "$here/fabriika-lib.sh" 2>/dev/null || exit 0
-fab_dir 2>/dev/null || exit 0
+if ! fab_dir 2>/dev/null; then
+  # A waiting command must not disappear without a word.
+  [ -z "$FAB_WHY" ] || printf 'events are off: %s\n' "$FAB_WHY" >&2
+  exit 0
+fi
 dir=$FAB_DIR
-for sub in inbox answers; do
-  [ ! -e "$dir/$sub" ] && [ ! -L "$dir/$sub" ] || fab_private "$dir/$sub" || exit 0
-done
 
 # Q-<run>-<n>, Q-<run>-<n>.<correction> or C-<run>-<n>. The run may contain "-".
 id_pattern='^(Q-([A-Za-z0-9._-]+)-([0-9]+)(\.([0-9]+))?|C-([A-Za-z0-9._-]+)-([0-9]+))$'
@@ -73,15 +74,18 @@ parse() {
 # Print the value of key $1 when it is a plain word.
 field() { printf '%s\n' "$FIELDS" | sed -n "s/^$1 \"\{0,1\}\([A-Za-z0-9._:+-]*\)\"\{0,1\}\$/\1/p"; }
 
-# Set BODY to the file as one line that is safe to display, and FLAT to true or
-# false. Fail on a link, a partial file or another version.
+# Set BODY to the file as one line that is safe to display. Set REFUSED to the
+# reason when the content must stay hidden, otherwise to nothing. Fail on a
+# link, a partial file or another version.
 load() {
+  BODY="" FIELDS="" REFUSED=""
   [ -f "$1" ] && [ ! -L "$1" ] || return 1
+  if [ "$(wc -c < "$1")" -gt 65536 ]; then REFUSED="too large"; return 0; fi
   printf -v BODY '%b' "$(fab_filter clean < "$1")"
   FIELDS=$(printf '%s\n' "$BODY" | parse)
   case "$FIELDS" in
-    flat*) FLAT=true; [ "$(field v)" = 1 ] ;;
-    nested) FLAT=false ;;
+    flat*) [ "$(field v)" = 1 ] ;;
+    nested) REFUSED="not flat" ;;
     *) return 1 ;;
   esac
 }
@@ -96,7 +100,7 @@ ack() {
     *) kind=command file="$dir/inbox" run=${BASH_REMATCH[6]} ;;
   esac
   load "$file/$id.json" || return 0
-  [ "$kind" = answer ] || [ "$FLAT" = false ] || run=$(field run)
+  [ "$kind" = answer ] || [ -n "$REFUSED" ] || run=$(field run)
   fab_valid_id "$run" || return 0
   reason="$*"
   fab_json "$reason"
@@ -126,7 +130,7 @@ rows=""
 limit=16384
 add_row() {
   local text=$3 ts=""
-  [ "$FLAT" = false ] || ts=$(field ts)
+  [ -n "$REFUSED" ] || ts=$(field ts)
   if [ "${#text}" -gt "$limit" ]; then
     # The cut can split a character; the filter replaces the rest of it.
     printf -v text '%b' "$(printf '%s' "${text:0:$limit}" | fab_filter clean)"
@@ -150,10 +154,10 @@ for path in "$dir/answers/Q-$run-"*.json; do
   done
   [ "$newest" = true ] && [ ! -e "$dir/answers/ack/$id.json" ] || continue
   load "$path" 2>/dev/null || continue
-  if [ "$FLAT" = true ]; then
+  if [ -z "$REFUSED" ]; then
     add_row "$number" "answer $id" "$BODY"
   else
-    add_row "$number" "answer $id (rejected: not flat)" "$hidden"
+    add_row "$number" "answer $id (rejected: $REFUSED)" "$hidden"
   fi
 done
 
@@ -165,9 +169,9 @@ for path in "$dir/inbox/C-"*.json; do
   [ ! -e "$dir/inbox/ack/$id.json" ] || continue
   id_run=${BASH_REMATCH[6]}
   load "$path" 2>/dev/null || continue
-  if [ "$FLAT" = false ]; then
+  if [ -n "$REFUSED" ]; then
     # The record cannot say which run it belongs to. Its id can.
-    [ "$id_run" = "$run" ] && add_row "$number" "command $id (rejected: not flat)" "$hidden"
+    [ "$id_run" = "$run" ] && add_row "$number" "command $id (rejected: $REFUSED)" "$hidden"
     continue
   fi
   [ "$(field run)" = "$run" ] || continue

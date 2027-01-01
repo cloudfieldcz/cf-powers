@@ -319,7 +319,12 @@ for mode in g+w o+w; do
   chmod go-w "${W}"
   for sub in inbox answers; do
     chmod "${mode}" "${W}/${sub}"
-    [ -z "$(FABRIIKA_DIR="${W}" bash "${INBOX}" run=m11 2>/dev/null)" ] || fail "${sub} ${mode} accepted"
+    [ -z "$(FABRIIKA_DIR="${W}" bash "${INBOX}" run=m11 2>"${WORK}/err")" ] || fail "${sub} ${mode} accepted"
+    grep -q "events are off: .*/${sub} " "${WORK}/err" || fail "read-inbox gives no reason: $(cat "${WORK}/err")"
+    off "${WORK}/perm"
+    case "$(FABRIIKA_DIR="${W}" bash "${EMIT}" --check 2>&1)" in
+      "events are off: "*"/${sub} "*) : ;; *) fail "--check misses ${sub} ${mode}" ;;
+    esac
     chmod go-w "${W}/${sub}"
   done
 done
@@ -500,6 +505,19 @@ rm "${I}/inbox/C-m11-1.json"; mkdir -p "${I}/answers"
 put answers/Q-m11-1 "{${H},\"answer\":\"evil\",\"by\":{\"who\":\"human\"}}"
 case "$(inbox run=m11)" in *"answer Q-m11-1 (rejected: not flat)"*) : ;; *) fail "nested answer accepted" ;; esac
 echo "PASS: inbox8 flat records"
+
+# --- inbox9: a large file is refused before any work -------------------------
+rm "${I}/answers/Q-m11-1.json"
+{ printf '%s' "{${H},\"run\":\"m11\",\"command\":\"prompt\",\"text\":\"evil"; head -c 3000000 /dev/zero | tr '\0' x; echo '"}'; } \
+  > "${I}/inbox/C-m11-1.json"
+start="$(date +%s)"
+out="$(inbox run=m11)"
+[ "$(($(date +%s) - start))" -le 2 ] || fail "large file took $(($(date +%s) - start)) s"
+case "${out}" in *"--- command C-m11-1 (rejected: too large) ---"*) : ;; *) fail "large file: ${out:0:200}" ;; esac
+case "${out}" in *evil*) fail "large file shown" ;; esac
+silent "${WORK}" bash "${INBOX}" ack C-m11-1 rejected too large
+json_eq "${I}/inbox/ack/C-m11-1.json" 0 run '"m11"'
+echo "PASS: inbox9 large file"
 
 # ============================ ask-question ===================================
 A="${WORK}/ask-case"

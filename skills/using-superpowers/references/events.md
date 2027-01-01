@@ -102,7 +102,7 @@ acknowledge it. An item without an ack comes back at the next read.
 | `resume` | End the pause. Without a pause, acknowledge it only |
 | `reorder` | Apply the order of `epics` to units that are not started. Dependencies still win; reject the command when they forbid the order |
 | `prompt` | A message of the owner. Apply it within the scope and authority you already have |
-| `unsupported`, `rejected: not flat` | Reject it with that reason |
+| `unsupported`, `rejected: not flat`, `rejected: too large` | Reject it with that reason |
 | answer | Apply it to the question with that id, and unblock its unit |
 | answer, `state: preliminary` | Use it as the new assumption. Do not build an irreversible step on it |
 | answer, `state: withdrawn` | Return to your assumption. Re-open what you built on the answer |

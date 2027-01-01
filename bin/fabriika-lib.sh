@@ -78,7 +78,7 @@ fab_untracked() {
 # above the working directory. Fail when there is none. Also fail when the
 # folder is not safe to use, and set FAB_WHY to the reason.
 fab_dir() {
-  local d name
+  local d name sub
   FAB_DIR="" FAB_WHY=""
   if [ -n "${FABRIIKA_DIR:-}" ]; then
     d=$FABRIIKA_DIR
@@ -100,8 +100,11 @@ fab_dir() {
   fi
   if [ -e "$d" ] || [ -L "$d" ]; then
     [ ! -L "$d" ] || { FAB_WHY="$d is a symbolic link"; return 1; }
-    fab_private "$d" \
-      || { FAB_WHY="$d is not a folder that only its owner, you, can write (chmod go-w)"; return 1; }
+    for sub in "$d" "$d/inbox" "$d/answers"; do
+      [ "$sub" = "$d" ] || [ -e "$sub" ] || [ -L "$sub" ] || continue
+      fab_private "$sub" \
+        || { FAB_WHY="$sub is not a folder that only its owner, you, can write (chmod go-w)"; return 1; }
+    done
     fab_untracked "$d" \
       || { FAB_WHY="$d has files tracked by git, or git cannot tell"; return 1; }
   fi
