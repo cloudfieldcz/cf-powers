@@ -95,4 +95,40 @@ echo z >> work.txt; git add work.txt; git commit -qm "task 2b"
 bash "${NOX}/task-done" plan.md 2 "${b2}" -- true >/dev/null || fail "task-done via bash without +x failed"
 echo "PASS: test6 no exec bit"
 
+# --- test7: events change neither the output nor the exit code ---------------
+unset FABRIIKA_DIR FABRIIKA_RUN FABRIIKA_UNIT CLAUDE_CODE_SESSION_ID
+FAB="${WORK}/fab"
+# same CMD...: run without and with a contract folder, compare stdout, stderr
+# and exit code. Extra environment goes into the variable extra.
+extra=()
+same() {
+  local a=0 b=0
+  "$@" > "${WORK}/o1" 2> "${WORK}/e1" || a=$?
+  env FABRIIKA_DIR="${FAB}" ${extra[@]+"${extra[@]}"} "$@" > "${WORK}/o2" 2> "${WORK}/e2" || b=$?
+  [ "${a}" -eq "${b}" ] || fail "exit ${a} without events, ${b} with: $*"
+  cmp -s "${WORK}/o1" "${WORK}/o2" || fail "stdout differs with events: $*"
+  cmp -s "${WORK}/e1" "${WORK}/e2" || fail "stderr differs with events: $*"
+}
+ev="${FAB}/runs/plan/events.jsonl"
+same bash "${EP}/task-start" plan.md 1
+grep -q '"type":"step.started","step":"tdd","data":{"task":1}' "${ev}" || fail "task-start event: $(cat "${ev}")"
+same bash "${EP}/task-start" plan.md 9
+[ "$(wc -l < "${ev}" | tr -d ' ')" = 1 ] || fail "a failed task-start wrote an event"
+same bash "${EP}/task-done" plan.md 2 "${b2}" -- sh -c 'echo bad; exit 7'
+tail -n 1 "${ev}" | grep -q '"type":"step.finished","step":"tests","data":{"task":2,"result":"failed","exit":7}' \
+  || fail "failed task-done event: $(tail -n 1 "${ev}")"
+same bash "${EP}/task-done" plan.md 2 "${b2}" -- sh -c 'echo OK'
+tail -n 1 "${ev}" | grep -q '"type":"step.finished","step":"tdd","data":{"task":2,"result":"passed","commits":"' \
+  || fail "task-done event: $(tail -n 1 "${ev}")"
+same bash "${EP}/task-done" plan.md 2 HEAD -- true
+[ "$(wc -l < "${ev}" | tr -d ' ')" = 3 ] || fail "a refused range wrote an event"
+# An orchestrator run passes its own slug and unit.
+extra=(FABRIIKA_RUN=m11 FABRIIKA_UNIT=U3)
+same bash "${EP}/task-start" plan.md 1
+grep -q '"unit":"U3"' "${FAB}/runs/m11/events.jsonl" || fail "run and unit from the environment"
+: > "${WORK}/not-a-dir"
+extra=(FABRIIKA_DIR="${WORK}/not-a-dir")
+same bash "${EP}/task-start" plan.md 1
+echo "PASS: test7 events are invisible"
+
 echo "ALL PASS"

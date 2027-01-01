@@ -48,14 +48,23 @@ cmd=${cmd# }
 rc=0
 "$@" > "$log" 2>&1 </dev/null || rc=$?
 
+# Optional observer, docs/fabriika-contract.md. It never changes this result.
+emit() {
+  bash "$(dirname "$0")/../../../bin/emit-event" step.finished "default_run=$(basename "$plan" .md)" \
+    "$@" >/dev/null 2>&1 || true
+}
+
 tail -n 5 "$log"
 if [ "$rc" -ne 0 ]; then
   echo "task-done: test command exited $rc; Task $n NOT recorded (full output: $log)" >&2
+  emit step=tests "task=$n" result=failed "exit=$rc"
   exit "$rc"
 fi
 
 last=$(grep -v '^[[:space:]]*$' "$log" | tail -n 1 || true)
 [ -f "$ledger" ] || printf '# SDD ledger — plan: %s\n' "$(cat "$dir/plan-path")" > "$ledger"
-line="Task $n: complete (commits $(git rev-parse --short=7 "$base")..$(git rev-parse --short=7 HEAD), tests: $cmd → ${last:-no output})"
+range="$(git rev-parse --short=7 "$base")..$(git rev-parse --short=7 HEAD)"
+line="Task $n: complete (commits $range, tests: $cmd → ${last:-no output})"
 printf '%s\n' "$line" >> "$ledger"
 echo "ledger: $line"
+emit step=tdd "task=$n" result=passed "commits=$range"

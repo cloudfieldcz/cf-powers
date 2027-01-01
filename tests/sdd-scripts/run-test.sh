@@ -177,4 +177,24 @@ chmod 755 "${RO}/.cf-powers/sdd"; rm -rf "${RO}"
 [ "${rc}" -ne 0 ] || fail "sdd-workspace succeeded on an unwritable workspace"
 echo "PASS: test8 unwritable workspace"
 
+# --- test9: events change neither the output nor the exit code ---------------
+unset FABRIIKA_DIR FABRIIKA_RUN FABRIIKA_UNIT CLAUDE_CODE_SESSION_ID
+FAB="${WORK}/fab"
+same() {
+  local a=0 b=0
+  "$@" > "${WORK}/o1" 2> "${WORK}/e1" || a=$?
+  FABRIIKA_DIR="${FAB}" "$@" > "${WORK}/o2" 2> "${WORK}/e2" || b=$?
+  [ "${a}" -eq "${b}" ] || fail "exit ${a} without events, ${b} with: $*"
+  cmp -s "${WORK}/o1" "${WORK}/o2" || fail "stdout differs with events: $*"
+  cmp -s "${WORK}/e1" "${WORK}/e2" || fail "stderr differs with events: $*"
+}
+same bash "${SCRIPTS}/review-package" plan.md "${base}" "${head}"
+grep -q '"type":"step.started","step":"review","data":{"commits":"'"${base:0:7}..${head:0:7}"'","count":2}' \
+  "${FAB}/runs/plan/events.jsonl" || fail "review-package event: $(cat "${FAB}/runs/plan/events.jsonl")"
+same bash "${SCRIPTS}/review-package" plan.md "${head}" "${head}"
+same bash "${SCRIPTS}/review-package" plan.md deadbeef "${head}"
+same bash "${SCRIPTS}/review-package" plan.md
+[ "$(wc -l < "${FAB}/runs/plan/events.jsonl" | tr -d ' ')" = 1 ] || fail "a refused package wrote an event"
+echo "PASS: test9 events are invisible"
+
 echo "ALL PASS"
