@@ -110,6 +110,18 @@ FOR multi-item feedback:
   4. Verify no regressions
 ```
 
+## Proportion
+
+```
+Critical or Important: fix before the merge.
+Minor: record it in an issue or a ledger. It does not hold the merge
+       and it does not start another review round.
+Re-review: it covers the fixes. A new issue in code that the fix did not
+       touch is recorded, unless it is Critical.
+```
+
+cf-powers:requesting-code-review has the rule that stops the loop.
+
 ## When To Push Back
 
 Push back when:
@@ -172,6 +184,7 @@ State the correction factually and move on.
 | Avoiding pushback | Technical correctness > comfort |
 | Partial implementation | Clarify all items first |
 | Can't verify, proceed anyway | State limitation, ask for direction |
+| Fixing every Minor item before the merge | Record Minor items; merge when no Critical and no Important item is open |
 
 ## Real Examples
 

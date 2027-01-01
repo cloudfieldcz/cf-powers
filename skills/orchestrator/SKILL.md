@@ -155,9 +155,12 @@ only coordinates.
    Unless it prints `fabriika: <folder>`, skip every `emit` and inbox line
    below. Otherwise read [events](../using-superpowers/references/events.md),
    which has the arguments. Emit `run.started` and read the inbox. Do the same
-   on a resume. If the check prints `run: <slug>`, use that slug in every `run=`,
-   and write the line `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=orchestrator` into the
-   run ledger.
+   on a resume. If the check prints `role: <role>` with another role than
+   `orchestrator`, emit neither `run.started` nor `run.finished`: the run
+   belongs to the orchestrator session. If the check prints `run: <slug>`, use
+   that slug in every `run=`, and write the line
+   `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=<role>` into the run ledger. Without a
+   `role:` line the role is `orchestrator`.
 
 ## Owner Questions and Rules
 
@@ -266,7 +269,8 @@ the fix diff only. Then emit `fix.round`.
 Minor = polish or style, deferred. Minor findings never enter the loop — record
 them as `Unit <N>: minor (deferred): <one-liner>` for the final review to
 triage. A confirmed wrong-behavior defect in touched code is fixed in its own
-commit on this branch, whatever its label.
+commit on this branch, whatever its label. A unit merges when no Critical and no
+Important finding is open; a deferred minor never holds the merge.
 
 A finding that conflicts with what the job's definition mandates is your human
 partner's call. Add it to the batched owner questions (Owner Questions and
@@ -322,9 +326,10 @@ a coherent boundary:
    later unit needs.
 5. Produce the resume prompt per cf-powers:session-handoff. It names
    cf-powers:orchestrator, the job and the workspace path. When the ledger has a
-   `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=orchestrator` line, the prompt names both
-   values too: the next session is the orchestrator of that run and uses
-   that slug in every `run=`.
+   `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=<role>` line, the prompt names both
+   values too: the next session has that role in that run and uses that slug
+   in every `run=`. The prompt does not set the variables. Whoever starts the
+   next session sets them in its environment.
 6. Emit `run.handoff`.
 
 Put the status table first in the final message. Put the resume prompt last,

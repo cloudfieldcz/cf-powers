@@ -61,12 +61,31 @@ however small the diff; see cf-powers:choosing-subagent-models.
 - `{HEAD_SHA}` - Ending commit
 - `{DESCRIPTION}` - Brief summary
 - `{UI_EVIDENCE}` - Screenshot path(s) of every screen the diff touches, or "no rendered surface changed", or "run it: <how>"
+- `{REVIEW_SCOPE}` - "Full review", or for a re-review: the findings you fixed, one line each, and the fix range
 
 **4. Act on feedback:**
 - Fix Critical issues immediately
 - Fix Important issues before proceeding
-- Note Minor issues for later
+- Record Minor issues in an issue or a ledger, for the next change. Do not fix them in another review round of this change
 - Push back if reviewer is wrong (with reasoning)
+
+**5. Re-review only the fixes:**
+
+After a fix, dispatch one scoped re-review. Set `{REVIEW_SCOPE}` to the findings
+you fixed and give the fix range as the git range. Do not request a second full
+review of the same change.
+
+**6. Stop the loop:**
+
+- Merge when no Critical and no Important issue is open. An open Minor issue
+  does not hold the merge.
+- After the second review round, when the latest report has no Critical issue,
+  request no further round. Decide each open Important issue yourself: fix it
+  and verify the fix with a test, or record it with the reason.
+- If an open issue touches authorization, secrets or data loss, fix it or ask
+  your human partner. Do not record it away.
+- Inside cf-powers:subagent-driven-development and cf-powers:orchestrator, the
+  fix-loop limits of those skills apply instead of the second-round rule.
 
 ## Example
 
@@ -90,9 +109,12 @@ HEAD_SHA=$(git rev-parse HEAD)
   Issues:
     Important: Missing progress indicators
     Minor: Magic number (100) for reporting interval
-  Assessment: Ready to proceed
+  Blocks the merge: Missing progress indicators
+  Assessment: With fixes
 
-You: [Fix progress indicators]
+You: [Fix progress indicators; record the Minor issue]
+[Dispatch re-review. REVIEW_SCOPE: "Missing progress indicators", fix range 3df7661..9c2e410]
+[Subagent returns]: Missing progress indicators: ADDRESSED. Blocks the merge: nothing
 [Continue to Task 3]
 ```
 
@@ -102,6 +124,9 @@ You: [Fix progress indicators]
 |--------|---------|
 | "I'll just review the diff myself instead of dispatching a reviewer" | You're the coordinator — reviewing the diff inline burns the context window you need to keep driving the work. Dispatch a reviewer subagent: the diff and the evaluation live in its context, and only the findings come back to you. |
 | "The UI is covered by component tests, no screenshot needed" | Tests assert a testid exists. Neither the test nor a diff reader can see that the control looks like a paragraph. Capture the screen. |
+| "One more full review, to be safe" | A second full review of the same change finds new Minor issues, not the defect you fear. Re-review the fixes only. |
+| "The reviewer listed Minor issues, so the change is not ready" | Minor issues never block. Record them and merge when no Critical and no Important issue is open. |
+| "The re-review found something new, so I need another round" | A new issue in code that the fix did not touch is recorded, not looped. Only a regression of the fix or a Critical issue reopens the work. |
 | "The reviewer needs my whole session history to understand the change" | Hand it precisely crafted context, never your session's history. That keeps the reviewer on the work product, not your thought process. |
 
 ## Red Flags
@@ -110,6 +135,8 @@ You: [Fix progress indicators]
 - Skip review because "it's simple"
 - Ignore Critical issues
 - Proceed with unfixed Important issues
+- Hold a merge for Minor issues, or run a review round to clear them
+- Request a second full review of a change that one review already covered
 - Argue with valid technical feedback
 
 **If reviewer wrong:**

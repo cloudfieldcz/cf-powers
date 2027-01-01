@@ -6,7 +6,8 @@
 #
 # Usage: bash emit-event TYPE [key=value ...]
 #        bash emit-event --check     print "fabriika: <folder>" when events are on,
-#                                    and "run: <slug>" when $FABRIIKA_RUN names the run
+#                                    "role: <role>" when $FABRIIKA_ROLE names a role,
+#                                    and last "run: <slug>" when $FABRIIKA_RUN names the run
 #
 #   run=NAME          run slug; otherwise $FABRIIKA_RUN, otherwise "default"
 #   default_run=NAME  run slug to use when neither run= nor $FABRIIKA_RUN is set
@@ -24,6 +25,10 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
 if [ "${1:-}" = "--check" ]; then
   if fab_dir 2>/dev/null; then
     printf 'fabriika: %s\n' "$FAB_DIR" 2>/dev/null
+    # hooks/session-start reads the last line, so the role stands before the run.
+    if fab_role && [ -n "$FAB_ROLE" ]; then
+      printf 'role: %s\n' "$FAB_ROLE" 2>/dev/null
+    fi
     # A starter such as fabriika sets the slug; the session must use it as run=.
     if fab_valid_run "${FABRIIKA_RUN:-}"; then
       printf 'run: %s\n' "$FABRIIKA_RUN" 2>/dev/null

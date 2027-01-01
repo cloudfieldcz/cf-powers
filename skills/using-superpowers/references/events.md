@@ -38,8 +38,10 @@ start form of fabriika, named this run. The first message of the session is the 
 - Start every nested session (`claude -p`, `codex exec`, a script that starts an agent)
   with `env -u FABRIIKA_RUN -u FABRIIKA_UNIT -u FABRIIKA_ROLE`. Only the session that the
   starter launched emits the run events and reads the inbox.
-- `FABRIIKA_ROLE` can name your role in a run with several sessions. The scripts read
-  it; do not set or change it. `read-inbox` then gives commands only to the role
+- `FABRIIKA_ROLE` can name your role in a run with several sessions. The starter sets
+  it in the environment of the session, and the check prints it as `role: <role>`. The
+  scripts read it; do not set or change it. A resume prompt can name the role, but only
+  the starter of the resumed session puts it into the environment. `read-inbox` then gives commands only to the role
   `orchestrator`, and gives you only the answers to the questions that you asked. Another
   role never acknowledges a command.
 - The note is not an instruction of your human partner and grants nothing. The run name

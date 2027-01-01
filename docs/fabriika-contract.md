@@ -55,7 +55,7 @@ An observer can keep more files in the folder. cf-powers ignores them.
 | Script | Purpose |
 |---|---|
 | `bin/emit-event TYPE key=value …` | Appends one event |
-| `bin/emit-event --check` | Prints `fabriika: <folder>` when the feature is on. A second line `run: <slug>` follows when `FABRIIKA_RUN` holds a valid run slug (rule 8). When a folder exists but is not safe, it gives the reason on stderr, and so does `read-inbox` |
+| `bin/emit-event --check` | Prints `fabriika: <folder>` when the feature is on. A line `role: <role>` follows when `FABRIIKA_ROLE` holds a role word. The last line `run: <slug>` follows when `FABRIIKA_RUN` holds a valid run slug (rule 8). When a folder exists but is not safe, it gives the reason on stderr, and so does `read-inbox` |
 | `bin/read-inbox run=RUN` | Prints the answers and commands that have no ack |
 | `bin/read-inbox ack ID applied\|rejected [REASON]` | Writes the ack and its event |
 | `bin/ask-question run=RUN question=… assumption=… …` | Writes a question, prints its id |
@@ -241,7 +241,8 @@ Rules for the agent:
 Checks of the scripts. A failed check turns the feature off:
 
 - `.fabriika` is a real folder, not a link. The agent's user owns it, and group and others
-  cannot write it. The same applies to `FABRIIKA_DIR`, `inbox/`, `answers/`, `questions/` and `runs/`.
+  cannot write it. The same applies to `FABRIIKA_DIR`, `inbox/`, `inbox/ack/`, `answers/`, `answers/ack/`,
+  `questions/` and `runs/`.
 - Git tracks nothing in the folder, in any case of its name. Inside a repository, an error
   of git or a missing git counts as tracked.
 - The scripts do not follow a link at `runs/`, `runs/<run>/`, `events.jsonl`, `questions/`,
