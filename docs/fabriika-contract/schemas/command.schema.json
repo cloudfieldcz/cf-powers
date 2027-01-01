@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fabriika:contract:v1:command",
+  "title": "fabriika command",
+  "type": "object",
+  "required": ["v", "id", "ts", "run", "command"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "type": "string", "pattern": "^C-[A-Za-z0-9._-]+-[0-9]+$" },
+    "ts": { "type": "string", "format": "date-time" },
+    "run": { "type": "string" },
+    "command": { "enum": ["pause", "resume", "reorder", "prompt"] },
+    "epics": { "type": "array", "items": { "type": "string" } },
+    "text": { "type": "string", "maxLength": 8000 }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fabriika:contract:v1:event",
+  "title": "fabriika event",
+  "type": "object",
+  "required": ["v", "ts", "run", "type"],
+  "properties": {
+    "v": { "const": 1 },
+    "ts": { "type": "string", "format": "date-time" },
+    "run": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+    "type": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)?$" },
+    "milestone": { "type": "string" },
+    "epic": { "type": "string" },
+    "issue": { "type": "integer", "minimum": 1 },
+    "issues": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+    "unit": { "type": "string" },
+    "agent": { "type": "string" },
+    "parent": { "type": "string" },
+    "session": { "type": "string" },
+    "step": { "enum": ["analysis", "review", "plan", "tdd", "tests", "fix", "train"] },
+    "round": { "type": "integer", "minimum": 1 },
+    "max": { "type": "integer", "minimum": 1 },
+    "data": { "type": "object" }
+  },
+  "additionalProperties": true
+}

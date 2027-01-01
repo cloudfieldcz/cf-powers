@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fabriika:contract:v1:ack",
+  "title": "fabriika ack",
+  "type": "object",
+  "required": ["v", "id", "ts", "run", "result"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "type": "string", "pattern": "^(Q-[A-Za-z0-9._-]+-[0-9]+(\\.[0-9]+)?|C-[A-Za-z0-9._-]+-[0-9]+)$" },
+    "ts": { "type": "string", "format": "date-time" },
+    "run": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+    "result": { "enum": ["applied", "rejected"] },
+    "reason": { "type": "string" }
+  },
+  "additionalProperties": true
+}

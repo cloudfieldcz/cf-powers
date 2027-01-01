@@ -37,6 +37,8 @@ In-scope:
   `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json`,
   `.agents/plugins/marketplace.json`
 - `bin/check-integrity` (read-only baseline verification)
+- `bin/read-inbox`, `bin/emit-event` and `bin/ask-question` (optional file exchange with an
+  observer; trust rules in `docs/fabriika-contract.md`)
 - Runtime references and reviewer definitions distributed with the plugin
 
 Out-of-scope:

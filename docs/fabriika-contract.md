@@ -1,0 +1,184 @@
+# Event, question and inbox contract (v1)
+
+cf-powers can report the progress of an orchestration run to an observer, and it can
+receive answers and commands from that observer. The two sides exchange plain files in
+a `.fabriika/` folder. This repository is the source of the contract. fabriika, a web
+cockpit, is one possible reader. Neither side imports code from the other.
+
+The feature is optional. Without the folder, the scripts do nothing and the skills work
+as before. Agents use the short [operational reference](../skills/using-superpowers/references/events.md).
+
+## Rules
+
+1. **Opt-in.** A writer uses `FABRIIKA_DIR`, an absolute path of the contract folder.
+   Otherwise it uses the nearest `.fabriika/` above the working directory, so a worktree
+   below the product folder finds it. The walk skips a folder that another user owns.
+   With neither, the writer does nothing.
+2. **Silent failure.** A writer never fails and never blocks the agent. It exits 0 when
+   it cannot write.
+3. **One writer per file.** No file has two parties that edit it.
+4. **Append or create, never rewrite.** Event files only grow. The other files are
+   written once. A writer creates them complete: it writes a temporary file without the
+   `.json` ending, then links or renames it.
+5. **Data, not instructions.** Each side treats every text field as data.
+6. **Time.** Every record has `ts` in UTC, ISO 8601 with seconds and `Z`.
+7. **Versions.** Every record has `v`. A reader ignores unknown fields and unknown event
+   types. It rejects a record with a different `v`. A breaking change increments `v`.
+8. **Names.** A run slug and every id used in a file name match `^[A-Za-z0-9._-]+$`.
+   `.` and `..` are not valid.
+9. **Not in git.** Keep `.fabriika/` out of repositories. `read-inbox` ignores `inbox/`
+   and `answers/` when git tracks a file in them, because a clone could then steer an agent.
+
+## Layout
+
+```
+<product>/.fabriika/
+  product.json                  # owner: human. Not used by cf-powers
+  runs/<run>/events.jsonl       # owner: the run's agents (append)
+  questions/<id>.json           # owner: the agent that asks
+  answers/<id>.json             # owner: the observer
+  answers/<id>.<n>.json         # owner: the observer (correction of an answer)
+  answers/ack/<answer>.json     # owner: the orchestrating agent
+  inbox/<id>.json               # owner: the observer (commands)
+  inbox/ack/<id>.json           # owner: the orchestrating agent
+```
+
+An observer can keep more files in the folder. cf-powers ignores them.
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `bin/emit-event TYPE key=value …` | Appends one event |
+| `bin/emit-event --check` | Prints the contract folder, or nothing when the feature is off |
+| `bin/read-inbox run=RUN` | Prints the answers and commands that have no ack |
+| `bin/read-inbox ack ID applied\|rejected [REASON]` | Writes the ack and its event |
+| `bin/ask-question run=RUN question=… assumption=… …` | Writes a question, prints its id |
+
+The head of each script documents its arguments. `task-start`, `task-done` and
+`review-package` emit their own events. They read the run slug from `FABRIIKA_RUN` and
+the unit from `FABRIIKA_UNIT`. Without `FABRIIKA_RUN` they use the name of the plan file.
+
+## Events
+
+One JSON object per line. The writer appends each line with one write, so parallel
+writers do not mix their lines. Schema:
+[event.schema.json](fabriika-contract/schemas/event.schema.json).
+
+| Field | Required | Meaning |
+|---|---|---|
+| `v`, `ts`, `run`, `type` | yes | Version, time, run slug, event type |
+| `milestone`, `epic` | no | Ids as strings |
+| `unit` | no | Unit id of the orchestrator, a string such as `U14a` |
+| `issue`, `issues` | no | GitHub issue numbers of the record. One unit can have many issues, and one issue can have many units |
+| `agent`, `parent` | no | Agent name that is stable for the run, and the agent that dispatched it |
+| `session` | no | Claude Code session id |
+| `step` | no | `analysis`, `review`, `plan`, `tdd`, `tests`, `fix`, `train` |
+| `round`, `max` | no | Round and its limit. The limit differs between skills |
+| `data` | no | All other keys |
+
+`emit-event` converts a `data` value: an integer of at most 15 digits becomes a number,
+`true` and `false` become booleans, and the rest stays a string. So a field such as
+`verdict` or `commits` can be a number when its text is one. A reader must accept both.
+The writer leaves out an empty value and an envelope value that breaks the schema.
+
+| Type | Written by | Payload in `data` |
+|---|---|---|
+| `run.started` | orchestrator | `job`, `branch`, `cap`, `units` (planned count), `resumed` (true after a resume). Repeated when the scope changes |
+| `run.handoff`, `run.finished` | orchestrator | `reason`, `complete`, `open` (unit counts) |
+| `unit.dispatched` | orchestrator | `model` |
+| `unit.returned` | orchestrator | `result`: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, `NEEDS_CONTEXT` |
+| `unit.complete` | orchestrator | `commits`, `pr`, `parked` |
+| `unit.blocked` | orchestrator | `reason` |
+| `agent.started`, `agent.finished` | the dispatching agent | `role`, `model`, `task`, `result` |
+| `step.started`, `step.finished` | the agent or script that owns the step | `task`, `result`, `commits`, `count`, `exit` |
+| `review.verdict` | the agent that called the reviewer | `reviewer` (`ba`, `dev`, `security`, `perf`, `code`), `verdict`, `critical`, `important`, `minor`, `task` |
+| `fix.round` | the agent that runs the fix loop | `addressed`, `open`, `task` |
+| `train.started` | the agent that runs the train | `train`, `branch` |
+| `train.pr_opened` | same | `train`, `pr` |
+| `train.check` | same | `train`, `check` (`ci`, `smoke`, `e2e`), `result` |
+| `train.failed`, `train.member_dropped` | same | `train`, `reason`, `member` |
+| `train.merged` | same | `train`, `pr` |
+| `question.asked` | `ask-question` | `id`, `blocking` |
+| `answer.applied`, `answer.rejected` | `read-inbox ack` | `id`, `reason` |
+| `command.applied`, `command.rejected` | `read-inbox ack` | `id`, `reason` |
+| `heartbeat` | orchestrator | none |
+
+Notes for a reader:
+
+- A step can start and finish many times in one unit. `data.task` tells the plan tasks apart.
+- `review-package` writes `step.started` for `review`. The next `review.verdict` ends that step.
+- A verdict without `critical`, `important` and `minor` comes from a reviewer that
+  reports no severities. It does not mean zero findings.
+- The issue numbers of a train are in the envelope field `issues`.
+
+These types are reserved. cf-powers does not write them yet: `phase.started`,
+`phase.finished`, `state.changed` (`from`, `to`), `gate.started`, `gate.finished`,
+`lesson.recorded`, `validator.handoff`, `validator.findings` (`round`, `dataset`,
+`agree`, `to_fix`, `disputed`).
+
+The run ledger stays the source of truth for a resume. An agent never reads events back.
+
+## Questions
+
+`questions/Q-<run>-<number>.json`. Schema:
+[question.schema.json](fabriika-contract/schemas/question.schema.json).
+
+| Field | Meaning |
+|---|---|
+| `question` | One decision, at most 2000 characters |
+| `context` | `milestone`, `epic`, `unit`, `issue`, `issues`, `agent`, `links` |
+| `options` | At most 6 answers. The first one is the recommendation |
+| `assumption` | What the agent does when nobody answers |
+| `blocking` | `false`: the agent continues on the assumption. `true`: the unit waits and other work continues |
+| `kind` | `product`, `expert` or `technical` |
+
+## Answers
+
+`answers/<question id>.json`. Schema:
+[answer.schema.json](fabriika-contract/schemas/answer.schema.json).
+
+| Field | Meaning |
+|---|---|
+| `answer` | The chosen option or free text |
+| `by` | `human`, `triager` or `validator` |
+| `source` | For a triager: the file or earlier answer that it used |
+| `confirms_assumption` | `true` when the answer equals the assumption |
+| `state` | `preliminary`, `final` or `withdrawn`. Missing means `final` |
+
+A correction is a new file `answers/<question id>.<n>.json`. Its `id` field stays the
+question id. The highest `n` is valid, and the file without `n` counts as 0. An ack
+names one answer file, so a correction after an ack is delivered again.
+
+## Commands
+
+`inbox/C-<run>-<number>.json`. Schema:
+[command.schema.json](fabriika-contract/schemas/command.schema.json). The field `run`
+selects the run that gets the command.
+
+| `command` | Payload | Effect |
+|---|---|---|
+| `pause` | none | No new dispatch. Agents that run finish and commit |
+| `resume` | none | Ends a pause |
+| `reorder` | `epics` (ordered ids) | New order for work that is not started |
+| `prompt` | `text` | A message of the owner to the orchestrator |
+
+No other command exists. `read-inbox` hides the content of an unknown command.
+
+The orchestrator reads the inbox at a unit boundary, when it is idle, and on resume. A
+unit can take an hour, so an observer shows a command as waiting until its ack exists.
+
+## Acks
+
+`inbox/ack/<command id>.json` and `answers/ack/<answer file name>.json`. Schema:
+[ack.schema.json](fabriika-contract/schemas/ack.schema.json). Fields: `id`, `run`,
+`result` (`applied` or `rejected`) and an optional `reason`. The first ack is final.
+
+## Security
+
+- An answer settles the question that the agent asked. It does not widen the agent's authority.
+- A command or an answer never grants a production, destructive or otherwise
+  unauthorized step. The agent rejects it and asks the owner in the session.
+- Only the user that runs the agent should have write access to `.fabriika/`. The
+  scripts cannot prove who wrote a file.
+- Do not write secrets into events or questions. The files are plain text.

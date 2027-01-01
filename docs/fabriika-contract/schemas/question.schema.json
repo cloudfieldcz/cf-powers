@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fabriika:contract:v1:question",
+  "title": "fabriika question",
+  "type": "object",
+  "required": ["v", "id", "ts", "run", "question", "assumption", "blocking"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "type": "string", "pattern": "^Q-[A-Za-z0-9._-]+-[0-9]+$" },
+    "ts": { "type": "string", "format": "date-time" },
+    "run": { "type": "string" },
+    "question": { "type": "string", "maxLength": 2000 },
+    "context": {
+      "type": "object",
+      "properties": {
+        "milestone": { "type": "string" },
+        "epic": { "type": "string" },
+        "unit": { "type": "string" },
+        "issue": { "type": "integer", "minimum": 1 },
+        "issues": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "agent": { "type": "string" },
+        "links": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "options": { "type": "array", "items": { "type": "string" }, "maxItems": 6 },
+    "assumption": { "type": "string" },
+    "blocking": { "type": "boolean" },
+    "kind": { "enum": ["product", "expert", "technical"] }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fabriika:contract:v1:answer",
+  "title": "fabriika answer",
+  "type": "object",
+  "required": ["v", "id", "ts", "answer", "by"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "type": "string", "pattern": "^Q-[A-Za-z0-9._-]+-[0-9]+$" },
+    "ts": { "type": "string", "format": "date-time" },
+    "answer": { "type": "string" },
+    "by": { "enum": ["human", "triager", "validator"] },
+    "source": { "type": "string" },
+    "confirms_assumption": { "type": "boolean" },
+    "state": { "enum": ["preliminary", "final", "withdrawn"] }
+  },
+  "additionalProperties": true
+}
