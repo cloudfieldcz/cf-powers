@@ -89,10 +89,12 @@ done
 [ -z "$data" ] || line="$line,\"data\":{$data}"
 
 # dd collects the line and appends it with one write. The printf builtin splits
-# a long line, and then the lines of parallel writers mix.
+# a long line, and then the lines of parallel writers mix. Without notrunc, the
+# dd of uutils truncates the file to the end of its own write. That removes a
+# line that another writer appended after it.
 folder="$FAB_DIR/runs/$run"
 file="$folder/events.jsonl"
 fab_plain_dir "$FAB_DIR/runs" && fab_plain_dir "$folder" && mkdir -p "$folder" || exit 0
 [ ! -L "$file" ] && { [ -f "$file" ] || [ ! -e "$file" ]; } || exit 0
-printf '%s}\n' "$line" | dd ibs=65536 obs=1048576 >> "$file"
+printf '%s}\n' "$line" | dd ibs=65536 obs=1048576 conv=notrunc >> "$file"
 exit 0

@@ -184,14 +184,27 @@ rc=0; bash "${EMIT}" heartbeat run=closed >&- 2>&- <&- || rc=$?
 [ "${rc}" -eq 0 ] || fail "closed descriptors: exit ${rc}"
 echo "PASS: emit9 write failures"
 
-# --- emit10: 20 parallel writers, lines larger than one pipe buffer ----------
+# --- emit10: 50 parallel writers, lines larger than one pipe buffer ----------
 pad="$(printf '%09000d' 0)"
-for i in $(seq 1 20); do bash "${EMIT}" unit.returned run=par "unit=U${i}" "pad=x${pad}" & done
+for i in $(seq 1 50); do bash "${EMIT}" unit.returned run=par "unit=U${i}" "pad=x${pad}" & done
 wait
 F="${R}/par/events.jsonl"
-[ "$(wc -l < "${F}" | tr -d ' ')" = 20 ] || fail "parallel: $(wc -l < "${F}") lines, want 20"
+[ "$(wc -l < "${F}" | tr -d ' ')" = 50 ] || fail "parallel: $(wc -l < "${F}") lines, want 50"
 all_json "${F}"
-[ "$(grep -o '"unit":"U[0-9]*"' "${F}" | sort -u | wc -l | tr -d ' ')" = 20 ] || fail "parallel: lost a unit"
+[ "$(grep -o '"unit":"U[0-9]*"' "${F}" | sort -u | wc -l | tr -d ' ')" = 50 ] || fail "parallel: lost a unit"
+# The dd of uutils (Ubuntu) truncates stdout to its own end after the write, and
+# so removes a line that another writer appended meanwhile. This dd always loses
+# that race unless the caller forbids the truncation.
+mkdir -p "${WORK}/dd-bin"
+cat > "${WORK}/dd-bin/dd" <<DD
+#!/usr/bin/env bash
+"$(command -v dd)" "\$@"
+echo '{"v":1,"other":"writer"}' >> "${R}/trunc/events.jsonl"
+case " \$* " in *" conv=notrunc "*) ;; *) : > "${R}/trunc/events.jsonl" ;; esac
+DD
+chmod +x "${WORK}/dd-bin/dd"
+silent "${WORK}" env PATH="${WORK}/dd-bin:${PATH}" bash "${EMIT}" heartbeat run=trunc
+[ "$(wc -l < "${R}/trunc/events.jsonl" | tr -d ' ')" = 2 ] || fail "dd may truncate the event file"
 echo "PASS: emit10 parallel writers"
 
 # --- emit11: no exec bit, and a missing library is silent --------------------
