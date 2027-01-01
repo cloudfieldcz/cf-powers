@@ -11,6 +11,8 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Optional observer contract: with a `.fabriika/` folder or `FABRIIKA_DIR`, runs report
   progress as plain files that a cockpit such as fabriika can read. Without it, the
   scripts do nothing. `docs/fabriika-contract.md` and its schemas define the format.
+- The contract folder is used only when you own it, nobody else can write it, and git does
+  not track it. Answers and commands never count as an approval.
 - `bin/emit-event` appends one event, `bin/ask-question` writes an owner question, and
   `bin/read-inbox` prints and acknowledges answers and commands.
 - `asking-questions` gives every question one format: options with the recommendation

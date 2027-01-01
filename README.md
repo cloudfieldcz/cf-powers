@@ -190,7 +190,8 @@ Put an empty `.fabriika/` folder in a product folder, or set `FABRIIKA_DIR` to i
 path. The execution skills then append progress events there, write their open questions as
 files, and read answers and four commands (pause, resume, reorder, prompt) between units.
 Any tool can read the files; the [contract](docs/fabriika-contract.md) describes them. Without the
-folder nothing changes. Keep the folder out of git.
+folder nothing changes. Keep the folder out of
+git and writable only by you (`chmod go-w`); otherwise the feature stays off.
 
 ## Updating
 
