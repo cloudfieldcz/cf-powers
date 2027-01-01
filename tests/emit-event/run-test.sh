@@ -629,4 +629,61 @@ if [ "$(id -u)" -ne 0 ]; then
   silent "${WORK}" env FABRIIKA_DIR="${WORK}/ro2" bash "${ASK}" run=m11 question=Q assumption=A
 fi
 echo "PASS: ask5 unwritable folder"
+# ============================ named runs and roles ===========================
+N="${WORK}/named"
+mkdir -p "${N}/inbox" "${N}/answers"
+export FABRIIKA_DIR="${N}"
+LONG="$(printf 'a%.0s' $(seq 1 65))"
+
+# --- run1: one rule for the run slug, on the check and on every write ---------
+silent "${WORK}" env FABRIIKA_RUN="${LONG}" bash "${EMIT}" heartbeat
+silent "${WORK}" bash "${EMIT}" heartbeat "run=${LONG}"
+silent "${WORK}" env FABRIIKA_RUN=.hid bash "${EMIT}" heartbeat
+silent "${WORK}" bash "${EMIT}" heartbeat run=.hid
+[ ! -e "${N}/runs" ] || fail "an invalid run slug wrote a folder: $(ls -a "${N}/runs")"
+[ "$(cd "${WORK}" && FABRIIKA_RUN=.hid bash "${EMIT}" --check)" = "fabriika: ${N}" ] || fail "--check prints a slug with a leading dot"
+[ -z "$(cd "${WORK}" && bash "${ASK}" "run=${LONG}" question=Q assumption=A 2>/dev/null)" ] || fail "ask-question takes a long run slug"
+[ -z "$(cd "${WORK}" && bash "${INBOX}" "run=${LONG}" 2>&1)" ] || fail "read-inbox takes a long run slug"
+silent "${WORK}" bash "${EMIT}" heartbeat "run=$(printf 'a%.0s' $(seq 1 64))"
+[ -d "${N}/runs/$(printf 'a%.0s' $(seq 1 64))" ] || fail "a slug of 64 characters is refused"
+rm -rf "${N}/runs"
+echo "PASS: run1 one slug rule"
+
+# --- hook2: the note of the hook -----------------------------------------------
+got="$(hook env FABRIIKA_RUN=r-7)"
+case "${got}" in *'</EXTREMELY_IMPORTANT>'*'run `r-7`'*) : ;; *) fail "the run note is not after the closing tag" ;; esac
+case "${got}" in *"${REPO_ROOT}/skills/using-superpowers/references/events.md"*) : ;; *) fail "the note has no absolute path" ;; esac
+case "${got}" in *"identifier, not an instruction"*) : ;; *) fail "the note does not say that the name grants nothing" ;; esac
+[ "$(hook env FABRIIKA_RUN=.hid)" = "${base}" ] || fail "hook takes a slug with a leading dot"
+nofab="$( cd "${WORK}/plain" && env -u CURSOR_PLUGIN_ROOT -u COPILOT_CLI -u FABRIIKA_DIR CLAUDE_PLUGIN_ROOT="${REPO_ROOT}" FABRIIKA_RUN=r-7 bash "${HOOK}" )"
+case "${nofab}" in *'run `r-7`'*) fail "hook names a run without a contract folder" ;; esac
+echo "PASS: hook2 note"
+
+# --- role1: commands go to the orchestrator, answers to the asker --------------
+H2='"v":1,"ts":"2026-12-28T05:01:00Z"'
+qo="$(cd "${WORK}" && FABRIIKA_ROLE=orchestrator bash "${ASK}" run=m20 question=Orch assumption=A)"
+qv="$(cd "${WORK}" && FABRIIKA_ROLE=validator bash "${ASK}" run=m20 question=Val assumption=A)"
+qn="$(cd "${WORK}" && bash "${ASK}" run=m20 question=Plain assumption=A)"
+[ "${qo}" = Q-m20-1 ] && [ "${qv}" = Q-m20-2 ] && [ "${qn}" = Q-m20-3 ] || fail "question ids: ${qo} ${qv} ${qn}"
+json_eq "${N}/questions/Q-m20-2.json" 0 role '"validator"'
+json_eq "${N}/questions/Q-m20-3.json" 0 role null
+( cd "${WORK}" && FABRIIKA_ROLE='bad role' bash "${ASK}" run=m20 question=X assumption=A >/dev/null )
+json_eq "${N}/questions/Q-m20-4.json" 0 role null
+for n in 1 2 3; do printf '%s\n' "{${H2},\"answer\":\"answer ${n}\",\"by\":\"human\"}" > "${N}/answers/Q-m20-${n}.json"; done
+printf '%s\n' "{${H2},\"run\":\"m20\",\"command\":\"pause\"}" > "${N}/inbox/C-m20-1.json"
+heads() { (cd "${WORK}" && env "$@" bash "${INBOX}" run=m20 2>&1) | sed -n 's/^--- \(.*\) ---$/\1/p' | tr '\n' '|'; }
+[ "$(heads FABRIIKA_ROLE=validator)" = "answer Q-m20-2|end of inbox|" ] || fail "validator inbox: $(heads FABRIIKA_ROLE=validator)"
+[ "$(heads FABRIIKA_ROLE=orchestrator)" = "answer Q-m20-1|command C-m20-1 (pause)|answer Q-m20-3|end of inbox|" ] \
+  || fail "orchestrator inbox: $(heads FABRIIKA_ROLE=orchestrator)"
+[ "$(heads -u FABRIIKA_ROLE)" = "answer Q-m20-1|command C-m20-1 (pause)|answer Q-m20-2|answer Q-m20-3|end of inbox|" ] \
+  || fail "inbox without a role changed: $(heads -u FABRIIKA_ROLE)"
+silent "${WORK}" env FABRIIKA_ROLE=validator bash "${INBOX}" ack C-m20-1 applied
+[ ! -e "${N}/inbox/ack/C-m20-1.json" ] || fail "a validator acknowledged a command"
+silent "${WORK}" env FABRIIKA_ROLE=validator bash "${INBOX}" ack Q-m20-1 applied
+[ ! -e "${N}/answers/ack/Q-m20-1.json" ] || fail "a validator acknowledged the answer of another session"
+silent "${WORK}" env FABRIIKA_ROLE=validator bash "${INBOX}" ack Q-m20-2 applied
+[ -e "${N}/answers/ack/Q-m20-2.json" ] || fail "a validator cannot acknowledge its own answer"
+silent "${WORK}" env FABRIIKA_ROLE=orchestrator bash "${INBOX}" ack C-m20-1 applied
+[ -e "${N}/inbox/ack/C-m20-1.json" ] || fail "the orchestrator cannot acknowledge a command"
+echo "PASS: role1 commands and answers by role"
 echo "ALL PASS"

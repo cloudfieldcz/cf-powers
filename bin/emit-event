@@ -25,7 +25,7 @@ if [ "${1:-}" = "--check" ]; then
   if fab_dir 2>/dev/null; then
     printf 'fabriika: %s\n' "$FAB_DIR" 2>/dev/null
     # A starter such as fabriika sets the slug; the session must use it as run=.
-    if fab_valid_id "${FABRIIKA_RUN:-}" && [ "${#FABRIIKA_RUN}" -le 64 ]; then
+    if fab_valid_run "${FABRIIKA_RUN:-}"; then
       printf 'run: %s\n' "$FABRIIKA_RUN" 2>/dev/null
     fi
   elif [ -n "$FAB_WHY" ]; then
@@ -79,7 +79,7 @@ for arg in "$@"; do
 done
 
 run=${run:-$default_run}
-fab_valid_id "$run" || exit 0
+fab_valid_run "$run" || exit 0
 
 line="{\"v\":1,\"ts\":\"$(fab_ts)\",\"run\":\"$run\",\"type\":\"$type\""
 for key in milestone epic unit agent parent session step; do

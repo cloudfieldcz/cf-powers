@@ -11,13 +11,26 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 - A starter such as fabriika can name a run: it sets `FABRIIKA_RUN` for the session.
-  `bin/emit-event --check` prints the slug as `run: <slug>`, and the Claude session-start
-  hook tells the session to use it. Without `FABRIIKA_RUN` nothing changes.
-- A named session without an orchestrator (one issue, a plan, an analysis) emits
-  `run.started` and `run.finished`, so an observer sees small runs too.
+  `bin/emit-event --check` prints the slug as `run: <slug>`. Without `FABRIIKA_RUN`
+  nothing changes.
+- The Claude session-start hook emits nothing. It adds one fixed note when `FABRIIKA_RUN`
+  is a valid run slug and the check confirms the contract folder. The note stands after
+  the skill block and says that the name grants nothing.
+- A named session without an orchestrator (one issue, a plan, an analysis) then emits
+  `run.started` and `run.finished` itself, so an observer sees small runs too. On a host
+  without hooks (Codex), a session that loads no emitting skill writes no `run.started`,
+  unless the starter puts that instruction into its prompt.
+- `FABRIIKA_ROLE` routes the inbox between several sessions of one run. `ask-question`
+  writes the role into the question. `read-inbox` gives commands only to the role
+  `orchestrator`, and gives an answer only to the role that asked. Without the variable
+  nothing changes.
 
 ### Changed
-- `orchestrator` uses the slug of the starter in its events when one is set.
+- `orchestrator` uses the slug of the starter in its events when one is set. It writes
+  the slug into the run ledger and into the resume prompt.
+- One rule for a run slug in every script: `[A-Za-z0-9._-]`, no leading dot, at most 64
+  characters. A call with another slug writes nothing. Before, only the check had the
+  length limit.
 
 ## [2.12.0] — 2027-01-01
 

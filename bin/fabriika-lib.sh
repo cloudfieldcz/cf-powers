@@ -19,6 +19,31 @@ fab_valid_id() {
   case "$1" in ''|.|..|*[!A-Za-z0-9._-]*) return 1 ;; esac
 }
 
+# A run slug names a folder and goes into prompts: no leading dot, at most 64
+# characters. hooks/session-start repeats this rule.
+fab_valid_run() {
+  case "$1" in .*) return 1 ;; esac
+  fab_valid_id "$1" && [ "${#1}" -le 64 ]
+}
+
+# Set FAB_ROLE to $FABRIIKA_ROLE, or to nothing when it is not a plain word.
+fab_role() {
+  FAB_ROLE=${FABRIIKA_ROLE:-}
+  [[ "$FAB_ROLE" =~ ^[a-z][a-z0-9-]{0,31}$ ]] || FAB_ROLE=""
+}
+
+# Print the role of the session that asked question file $1. ask-question writes
+# the role right after the id. A question without a role is of the orchestrator.
+fab_question_role() {
+  local head="" pattern='^\{"v":1,"id":"[A-Za-z0-9._-]+","role":"([a-z][a-z0-9-]*)"'
+  [ -f "$1" ] && [ ! -L "$1" ] && IFS= read -r -n 200 head < "$1"
+  if [[ "$head" =~ $pattern ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
+  else
+    echo orchestrator
+  fi
+}
+
 # True for a JSON integer that a double holds exactly.
 fab_is_int() {
   [ "${#1}" -le 16 ] && [[ "$1" =~ ^-?(0|[1-9][0-9]{0,14})$ ]]

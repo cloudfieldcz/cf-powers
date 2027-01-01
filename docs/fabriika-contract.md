@@ -25,7 +25,8 @@ as before. Agents use the short [operational reference](../skills/using-superpow
 7. **Versions.** Every record has `v`. A reader ignores unknown fields and unknown event
    types. It rejects a record with a different `v`. A breaking change increments `v`.
 8. **Names.** A run slug and every id used in a file name match `^[A-Za-z0-9._-]+$`.
-   `.` and `..` are not valid.
+   `.` and `..` are not valid. A run slug also has no leading dot and at most 64
+   characters. The scripts drop a call with another run slug.
 9. **Not in git.** Keep `.fabriika/` out of repositories. One tracked file in it turns the
    feature off.
 10. **Flat answers and commands.** An answer or a command is one JSON object. Its values are
@@ -53,7 +54,7 @@ An observer can keep more files in the folder. cf-powers ignores them.
 | Script | Purpose |
 |---|---|
 | `bin/emit-event TYPE key=value …` | Appends one event |
-| `bin/emit-event --check` | Prints `fabriika: <folder>` when the feature is on. A second line `run: <slug>` follows when `FABRIIKA_RUN` holds a valid slug of at most 64 characters. When a folder exists but is not safe, it gives the reason on stderr, and so does `read-inbox` |
+| `bin/emit-event --check` | Prints `fabriika: <folder>` when the feature is on. A second line `run: <slug>` follows when `FABRIIKA_RUN` holds a valid run slug (rule 8). When a folder exists but is not safe, it gives the reason on stderr, and so does `read-inbox` |
 | `bin/read-inbox run=RUN` | Prints the answers and commands that have no ack |
 | `bin/read-inbox ack ID applied\|rejected [REASON]` | Writes the ack and its event |
 | `bin/ask-question run=RUN question=… assumption=… …` | Writes a question, prints its id |
@@ -65,11 +66,35 @@ the unit from `FABRIIKA_UNIT`. Without `FABRIIKA_RUN` they use the name of the p
 ### A run that a starter names
 
 A starter, such as the start form of fabriika, sets `FABRIIKA_RUN` in the environment of
-the session. Then every script uses that slug when the call has no `run=`, the check
-prints it, and the Claude session-start hook tells the session to use it. A session
-without an orchestrator then writes `run.started` and `run.finished` itself. Codex has no
-hook; there the session learns the slug from the check of the first skill that emits.
-The slug is `[A-Za-z0-9._-]`, at most 64 characters.
+the session. Then every script uses that slug when the call has no `run=`, and the check
+prints it. The slug follows rule 8.
+
+The Claude session-start hook emits nothing. It adds one fixed note to the session
+context when `FABRIIKA_RUN` is a valid run slug and the check confirms the contract
+folder. The note names the run and points to the rules. The session then writes the
+events: an orchestrator as usual, and a session without an orchestrator writes
+`run.started` and `run.finished` itself.
+
+A host without hooks, such as Codex, gives no note. There the session learns the slug
+from the check of the first skill that emits. A session that loads no such skill writes
+no `run.started`, unless the starter puts that instruction into its prompt.
+
+Only the session that the starter launched writes the run events and reads the inbox.
+It starts every nested session with `env -u FABRIIKA_RUN -u FABRIIKA_UNIT -u
+FABRIIKA_ROLE`, so a nested session does not count as a started run.
+
+### Several sessions of one run
+
+A starter can launch several sessions for one run and set `FABRIIKA_ROLE` for each: a
+lower-case word such as `orchestrator` or `validator`. `ask-question` then writes the
+role into the question. With a role set, `read-inbox` works like this:
+
+- Commands go only to the role `orchestrator`. No other role sees or acknowledges one.
+- An answer goes only to the role that asked the question. A question without a role
+  counts as a question of the orchestrator.
+
+Without `FABRIIKA_ROLE` the session gets every item of the run, as before. The role is a
+routing label between sessions of one owner. It is not an access control.
 
 ## Events
 
@@ -140,6 +165,7 @@ The run ledger stays the source of truth for a resume. An agent never reads even
 | Field | Meaning |
 |---|---|
 | `question` | One decision, at most 2000 characters |
+| `role` | Role of the session that asked, from `FABRIIKA_ROLE`. Absent without a role |
 | `context` | `milestone`, `epic`, `unit`, `issue`, `issues`, `agent`, `links` |
 | `options` | At most 6 answers. The first one is the recommendation |
 | `assumption` | What the agent does when nobody answers |

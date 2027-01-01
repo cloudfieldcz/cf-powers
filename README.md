@@ -193,6 +193,11 @@ Any tool can read the files; the [contract](docs/fabriika-contract.md) describes
 folder nothing changes. Keep the folder out of
 git and writable only by you (`chmod go-w`); otherwise the feature stays off.
 
+A tool that starts the session can name the run: it sets `FABRIIKA_RUN` to a slug. The
+events then go under that name, and a session without an orchestrator reports its start
+and its end too. `FABRIIKA_ROLE` routes commands and answers between several sessions of
+one run.
+
 ## Updating
 
 Claude Code:

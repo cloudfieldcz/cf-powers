@@ -155,7 +155,8 @@ only coordinates.
    Unless it prints `fabriika: <folder>`, skip every `emit` and inbox line
    below. Otherwise read [events](../using-superpowers/references/events.md),
    which has the arguments. Emit `run.started` and read the inbox. Do the same
-   on a resume. If the check prints `run: <slug>`, use that slug in every `run=`.
+   on a resume. If the check prints `run: <slug>`, use that slug in every `run=`,
+   and write the line `FABRIIKA_RUN=<slug>` into the run ledger.
 
 ## Owner Questions and Rules
 
@@ -319,7 +320,9 @@ a coherent boundary:
    the ledger's completed lines, the parked findings, and any interface a
    later unit needs.
 5. Produce the resume prompt per cf-powers:session-handoff. It names
-   cf-powers:orchestrator, the job and the workspace path.
+   cf-powers:orchestrator, the job and the workspace path. When the ledger has a
+   `FABRIIKA_RUN=<slug>` line, the prompt names it too: the next session uses
+   that slug in every `run=`.
 6. Emit `run.handoff`.
 
 Put the status table first in the final message. Put the resume prompt last,

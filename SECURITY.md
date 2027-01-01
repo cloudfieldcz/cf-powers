@@ -79,4 +79,12 @@ references, scripts or `agents/*.md`, on either runtime. That includes `bin/` an
 `skills/using-superpowers/references/events.md`, which hold the checks and trust rules of
 the observer contract. Do not interpret a green
 baseline check as verification of every distributed file or as a signature.
-Claude's existing hook and fail-closed injection behavior are unchanged.
+The fail-closed injection of the Claude hook is unchanged.
+
+The hook has one input from the environment: `FABRIIKA_RUN`. When it is a run slug
+(`[A-Za-z0-9._-]`, no leading dot, at most 64 characters) and `bin/emit-event --check`
+confirms a safe contract folder, the hook adds one fixed note after the
+`<EXTREMELY_IMPORTANT>` block. The note holds the slug and the absolute path of
+`events.md`, and says that the name grants nothing. Any other value adds nothing. The
+hook writes no file and emits no event. Whoever sets the environment of the session can
+set this variable; that party can already choose the prompt.

@@ -7,7 +7,8 @@
 #        bash read-inbox ack ID applied|rejected [REASON ...]
 #
 # ID is the one in the printed heading. The run defaults to $FABRIIKA_RUN, then
-# to "default". An ack is a new file, answers/ack/<id>.json or
+# to "default". With $FABRIIKA_ROLE set, commands go only to the role
+# "orchestrator", and an answer goes only to the role that asked the question. An ack is a new file, answers/ack/<id>.json or
 # inbox/ack/<id>.json, and one event. The first ack of an id wins.
 # Contract: docs/fabriika-contract.md
 # shellcheck disable=SC1007,SC1091
@@ -90,6 +91,18 @@ load() {
   esac
 }
 
+# True when this session may handle the item. A starter sets FABRIIKA_ROLE:
+# then commands belong to the orchestrator session, and an answer belongs to
+# the session that asked. Without a role every item belongs to the caller.
+fab_role
+mine() {
+  [ -n "$FAB_ROLE" ] || return 0
+  case "$1" in
+    command) [ "$FAB_ROLE" = orchestrator ] ;;
+    *) [ "$(fab_question_role "$dir/questions/${2%%.*}.json")" = "$FAB_ROLE" ] ;;
+  esac
+}
+
 ack() {
   local id=$1 result=$2 kind file reason run
   shift 2
@@ -99,9 +112,10 @@ ack() {
     Q-*) kind=answer file="$dir/answers" run=${BASH_REMATCH[2]} ;;
     *) kind=command file="$dir/inbox" run=${BASH_REMATCH[6]} ;;
   esac
+  mine "$kind" "$id" || return 0
   load "$file/$id.json" || return 0
   [ "$kind" = answer ] || [ -n "$REFUSED" ] || run=$(field run)
-  fab_valid_id "$run" || return 0
+  fab_valid_run "$run" || return 0
   reason="$*"
   fab_json "$reason"
   fab_create "$file/ack/$id.json" \
@@ -121,7 +135,7 @@ case "${1:-}" in
   run=*) run=${1#run=} ;;
   *) exit 0 ;;
 esac
-fab_valid_id "$run" 2>/dev/null || exit 0
+fab_valid_run "$run" 2>/dev/null || exit 0
 
 # One row per waiting item: time, number, heading, body. The separator is a
 # control character, which load removed from the body.
@@ -153,6 +167,7 @@ for path in "$dir/answers/Q-$run-"*.json; do
     [[ "$other" =~ ^[0-9]+$ ]] && [ "$other" -gt "$correction" ] 2>/dev/null && newest=false
   done
   [ "$newest" = true ] && [ ! -e "$dir/answers/ack/$id.json" ] || continue
+  mine answer "$id" || continue
   load "$path" 2>/dev/null || continue
   if [ -z "$REFUSED" ]; then
     add_row "$number" "answer $id" "$BODY"
@@ -162,6 +177,7 @@ for path in "$dir/answers/Q-$run-"*.json; do
 done
 
 for path in "$dir/inbox/C-"*.json; do
+  mine command "" || break
   id=${path##*/}
   id=${id%.json}
   [[ "$id" =~ $id_pattern ]] || continue
