@@ -175,7 +175,7 @@ You can still execute phases one at a time by hand if you prefer; the index file
 | **test-driven-development** | During implementation (RED-GREEN-REFACTOR) |
 | **systematic-debugging** | When encountering bugs or test failures |
 | **verification-before-completion** | Before claiming work is done |
-| **requesting-code-review** | After completing tasks |
+| **requesting-code-review** | After completing tasks. Re-reviews cover the fixes only; Minor findings never hold a merge |
 | **receiving-code-review** | When processing review feedback |
 | **dispatching-parallel-agents** | When facing independent parallel tasks |
 | **documenting-changes** | After implementation, before merge/PR — keep docs in sync with code |

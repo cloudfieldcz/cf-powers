@@ -155,9 +155,27 @@ only coordinates.
    Unless it prints `fabriika: <folder>`, skip every `emit` and inbox line
    below. Otherwise read [events](../using-superpowers/references/events.md),
    which has the arguments. Emit `run.started` and read the inbox. Do the same
-   on a resume. If the check prints `run: <slug>`, use that slug in every `run=`,
-   and write the line `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=orchestrator` into the
-   run ledger.
+   on a resume. If the check prints `role: <role>` with another role than
+   `orchestrator`, emit neither `run.started` nor `run.finished`: the run
+   belongs to the orchestrator session. If the check prints `run: <slug>`, use
+   that slug in every `run=`, and write the line
+   `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=<role>` into the run ledger. Without a
+   `role:` line the role is `orchestrator`. The line `role: invalid` means a
+   wrong value of `FABRIIKA_ROLE`: you are not the orchestrator of the run, and
+   you tell your human partner.
+8. **Refresh the base.** Do this before you dispatch the first unit. A
+   repository without a remote skips this step.
+   - Run `git fetch origin`.
+   - When the checkout is on the base branch (for example `main`) and is clean,
+     run `git merge --ff-only origin/<base>`.
+   - Start every unit branch from the fetched `origin/<base>`, never from a
+     stale local branch. Do the same for an integration branch that the job
+     creates.
+   - If the base checkout has local changes, or commits that the remote does
+     not have, do not reset, stash or discard them. Tell your human partner.
+     Continue from `origin/<base>` in a worktree only when that loses nothing.
+   - On a resume, fetch again. Do not move a unit branch or an integration
+     branch that exists.
 
 ## Owner Questions and Rules
 
@@ -266,7 +284,8 @@ the fix diff only. Then emit `fix.round`.
 Minor = polish or style, deferred. Minor findings never enter the loop — record
 them as `Unit <N>: minor (deferred): <one-liner>` for the final review to
 triage. A confirmed wrong-behavior defect in touched code is fixed in its own
-commit on this branch, whatever its label.
+commit on this branch, whatever its label. A deferred minor never holds the merge
+of a unit.
 
 A finding that conflicts with what the job's definition mandates is your human
 partner's call. Add it to the batched owner questions (Owner Questions and
@@ -322,9 +341,10 @@ a coherent boundary:
    later unit needs.
 5. Produce the resume prompt per cf-powers:session-handoff. It names
    cf-powers:orchestrator, the job and the workspace path. When the ledger has a
-   `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=orchestrator` line, the prompt names both
-   values too: the next session is the orchestrator of that run and uses
-   that slug in every `run=`.
+   `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=<role>` line, the prompt names both
+   values too: the next session has that role in that run and uses that slug
+   in every `run=`. The prompt does not set the variables. Whoever starts the
+   next session sets them in its environment.
 6. Emit `run.handoff`.
 
 Put the status table first in the final message. Put the resume prompt last,

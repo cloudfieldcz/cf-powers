@@ -302,8 +302,10 @@ for sub in inbox answers; do
   mkdir -p "${L}/inbox" "${L}/answers"
   printf '%s\n' '{"v":1,"ts":"2026-12-28T05:00:00Z","run":"m1","command":"pause"}' > "${L}/inbox/C-m1-1.json"
   printf '%s\n' '{"v":1,"ts":"2026-12-28T05:00:00Z","answer":"x","by":"human"}' > "${L}/answers/Q-m1-1.json"
-  silent "${WORK}" env FABRIIKA_DIR="${L}" bash "${INBOX}" ack C-m1-1 applied
-  silent "${WORK}" env FABRIIKA_DIR="${L}" bash "${INBOX}" ack Q-m1-1 applied
+  for id in C-m1-1 Q-m1-1; do
+    out="$(cd "${WORK}" && FABRIIKA_DIR="${L}" bash "${INBOX}" ack "${id}" applied 2>&1)" || fail "ack with a linked ack folder fails"
+    case "${out}" in "events are off: "*"/${sub}/ack "*) : ;; *) fail "a linked ${sub}/ack gives no reason: ${out}" ;; esac
+  done
 done
 [ -z "$(ls -A "${WORK}/real")" ] && [ ! -s "${OUT}/victim" ] && [ "$(ls -A "${OUT}")" = victim ] \
   || fail "a write left the folder: $(ls -A "${OUT}" "${WORK}/real")"
@@ -655,6 +657,8 @@ silent "${WORK}" env -u FABRIIKA_RUN bash "${EMIT}" heartbeat "default_run=${PLA
 [ -d "${N}/runs/${PLAN}" ] || fail "a plan name of 77 characters writes no event"
 silent "${WORK}" env -u FABRIIKA_RUN bash "${EMIT}" heartbeat default_run=..dotfiles
 [ -d "${N}/runs/dotfiles" ] || fail "a default run with a leading dot writes no event"
+silent "${WORK}" env -u FABRIIKA_RUN bash "${EMIT}" heartbeat default_run=...
+[ -d "${N}/runs/default" ] || fail "a default run of dots only writes no event"
 rm -rf "${N}/runs"
 echo "PASS: run1 one slug rule"
 
@@ -721,6 +725,27 @@ silent "${WORK}" env FABRIIKA_ROLE=validator bash "${INBOX}" ack Q-v1.2-1.1 appl
 [ -e "${N}/answers/ack/Q-v1.2-1.1.json" ] || fail "the validator cannot acknowledge a correction of its answer"
 echo "PASS: role2 dotted run and correction"
 
+# --- role3: the role of a question is read with the longest run slug ----------
+R128="$(printf 'r%.0s' $(seq 1 128))"
+ql="$(cd "${WORK}" && FABRIIKA_ROLE=validator bash "${ASK}" "run=${R128}" question=Long assumption=A)"
+[ "${ql}" = "Q-${R128}-1" ] || fail "question id of a run of 128 characters: ${ql}"
+printf '%s\n' "{${H2},\"answer\":\"long\",\"by\":\"human\"}" > "${N}/answers/${ql}.json"
+long() { (cd "${WORK}" && env "$@" bash "${INBOX}" "run=${R128}" 2>&1) | sed -n 's/^--- \(.*\) ---$/\1/p' | tr '\n' '|'; }
+[ "$(long FABRIIKA_ROLE=validator)" = "answer ${ql}|end of inbox|" ] || fail "validator, long run: $(long FABRIIKA_ROLE=validator)"
+[ -z "$(long FABRIIKA_ROLE=orchestrator)" ] || fail "orchestrator got the answer of the validator in a long run"
+echo "PASS: role3 run slug of 128 characters"
+
+# --- role4: the check prints the role, and the run stays the last line ---------
+chk() { (cd "${WORK}" && env "$@" bash "${EMIT}" --check 2>/dev/null) | tr '\n' '|'; }
+[ "$(chk FABRIIKA_ROLE=validator FABRIIKA_RUN=m20)" = "fabriika: ${N}|role: validator|run: m20|" ] || fail "check with a role: $(chk FABRIIKA_ROLE=validator FABRIIKA_RUN=m20)"
+[ "$(chk FABRIIKA_ROLE=validator)" = "fabriika: ${N}|role: validator|" ] || fail "check with a role and no run: $(chk FABRIIKA_ROLE=validator)"
+[ "$(chk FABRIIKA_ROLE=Validator FABRIIKA_RUN=m20)" = "fabriika: ${N}|role: invalid|run: m20|" ] || fail "check hides an invalid role: $(chk FABRIIKA_ROLE=Validator FABRIIKA_RUN=m20)"
+err="$(cd "${WORK}" && FABRIIKA_ROLE=Validator bash "${EMIT}" --check 2>&1 >/dev/null)"
+[ "${err}" = "FABRIIKA_ROLE is not a role word" ] || fail "check gives no warning for an invalid role: ${err}"
+[ "$(chk FABRIIKA_ROLE= FABRIIKA_RUN=m20)" = "fabriika: ${N}|run: m20|" ] || fail "check prints an empty role"
+case "$(hook env FABRIIKA_RUN=r-7 FABRIIKA_ROLE=validator)" in *'run `r-7`'*) : ;; *) fail "hook loses the run when a role is set" ;; esac
+echo "PASS: role4 check prints the role"
+
 # --- safe1: questions/ and runs/ must be private folders too -------------------
 for sub in questions runs; do
   U="${WORK}/unsafe-${sub}"
@@ -731,4 +756,31 @@ for sub in questions runs; do
   [ -z "${out}" ] || fail "a contract folder with ${sub}/ as a link to an open folder is on"
 done
 echo "PASS: safe1 questions and runs folders"
+
+# --- safe2: the ack folders must be private folders too ------------------------
+for sub in inbox answers; do
+  U="${WORK}/unsafe-ack-${sub}"
+  mkdir -p "${U}/${sub}" "${WORK}/open-ack-${sub}"
+  chmod 777 "${WORK}/open-ack-${sub}"
+  ln -s "${WORK}/open-ack-${sub}" "${U}/${sub}/ack"
+  out="$(cd "${WORK}" && FABRIIKA_DIR="${U}" bash "${EMIT}" --check 2>/dev/null)"
+  [ -z "${out}" ] || fail "a contract folder with ${sub}/ack as a link to an open folder is on"
+  rm "${U}/${sub}/ack"; mkdir "${U}/${sub}/ack"; chmod 777 "${U}/${sub}/ack"
+  out="$(cd "${WORK}" && FABRIIKA_DIR="${U}" bash "${EMIT}" --check 2>/dev/null)"
+  [ -z "${out}" ] || fail "a contract folder with an open ${sub}/ack is on"
+  chmod 755 "${U}/${sub}/ack"
+  out="$(cd "${WORK}" && FABRIIKA_DIR="${U}" bash "${EMIT}" --check 2>/dev/null)"
+  [ "${out}" = "fabriika: ${U}" ] || fail "a contract folder with a private ${sub}/ack is off: ${out}"
+done
+echo "PASS: safe2 ack folders"
+
+# --- hook3: the hook entry keeps its timeout -----------------------------------
+HOOKS_JSON="${REPO_ROOT}/hooks/hooks.json"
+case "${JSON}" in
+  python3) t="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["hooks"]["SessionStart"][0]["hooks"][0].get("timeout")))' "${HOOKS_JSON}")" ;;
+  node) t="$(node -e 'console.log(JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).hooks.SessionStart[0].hooks[0].timeout ?? null))' "${HOOKS_JSON}")" ;;
+  *) t=15 ;;
+esac
+[ "${t}" = 15 ] || fail "the session-start hook entry has the timeout ${t}, not 15"
+echo "PASS: hook3 timeout"
 echo "ALL PASS"

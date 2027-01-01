@@ -7,6 +7,42 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.14.0] — 2027-01-02
+
+### Added
+- Proportionate reviews. Each reviewer agent reports its blocking findings in full, and
+  at most five smaller findings in one line each. Each report ends with a line that says
+  what blocks the merge, or the approval of a document.
+- A re-review has a fixed scope: the named findings and the regressions of their fixes.
+  The reviewer template has a `{REVIEW_SCOPE}` placeholder for it. An issue in code that
+  the fix did not touch is one line under "Outside the scope". A Critical issue, and an Important or HIGH issue of
+  security or data loss, is reported in full and blocks the merge.
+- `requesting-code-review` has a rule that stops the loop. Merge when no Critical and no
+  Important issue is open. Minor issues go to an issue or a ledger, not to another round.
+  After the second round without a Critical issue, no further round runs. Each open
+  Important issue is then fixed and tested, shown to be wrong with evidence, or accepted
+  by the owner. An issue of security or data loss, and each CRITICAL or HIGH finding of
+  the security reviewer, is fixed or goes to the owner. CRITICAL and HIGH count as
+  Critical and Important; MEDIUM and LOW count as Minor. The fix-loop rules of
+  `subagent-driven-development`, `orchestrator` and `executing-plans` stay as they are.
+- `bin/emit-event --check` prints `role: <role>` when `FABRIIKA_ROLE` holds a role word,
+  and `role: invalid` for another value.
+  The line stands before `run: <slug>`, which stays the last line.
+
+### Changed
+- `orchestrator` refreshes the base before the first unit: `git fetch origin`, a
+  fast-forward of a clean base checkout, and every new branch from `origin/<base>`. It
+  never resets, stashes or discards local work, and it does not move a branch that exists.
+- `orchestrator` reads the role from the check. A session with another role than
+  `orchestrator` emits neither `run.started` nor `run.finished`, and the run ledger holds
+  the role of the session. A resume prompt names the role; the starter of the next
+  session sets it in the environment.
+- The contract folder is on only when `inbox/ack/` and `answers/ack/` are private folders
+  too. `read-inbox` gives the reason for an ack folder that is a link or is open to others.
+  2.13.0 refused the write without a message.
+- A plan file name that holds only dots gives the default run `default`. 2.13.0 wrote no
+  event for it.
+
 ## [2.13.0] — 2027-01-01
 
 ### Added
