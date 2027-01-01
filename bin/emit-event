@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Append one event to <contract folder>/runs/<run>/events.jsonl. Without
+# FABRIIKA_DIR and without a .fabriika/ folder above the working directory the
+# script does nothing. It always exits 0 and prints nothing, so a caller can
+# chain it to a command that matters.
+#
+# Usage: bash emit-event TYPE [key=value ...]
+#        bash emit-event --check     print the contract folder, if there is one
+#
+#   run=NAME          run slug; otherwise $FABRIIKA_RUN, otherwise "default"
+#   default_run=NAME  run slug to use when neither run= nor $FABRIIKA_RUN is set
+#   unit=ID           otherwise $FABRIIKA_UNIT
+#   milestone epic agent parent session step issue issues round max
+#                     envelope fields; issues is a comma list (916 or #916)
+#   any other key     goes into data: integers and true/false keep their type
+#
+# An empty value is left out. So is an envelope value that breaks the schema.
+# Contract: docs/fabriika-contract.md
+# shellcheck disable=SC1007,SC1091,SC2034
+
+here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
+. "$here/fabriika-lib.sh" 2>/dev/null || exit 0
+dir=$(fab_dir 2>/dev/null) || exit 0
+
+if [ "${1:-}" = "--check" ]; then
+  printf 'fabriika: %s\n' "$dir" 2>/dev/null
+  exit 0
+fi
+exec </dev/null >/dev/null 2>&1
+
+type=${1:-}
+[[ "$type" =~ ^[a-z_]+(\.[a-z_]+)?$ ]] || exit 0
+shift
+
+run=${FABRIIKA_RUN:-}
+default_run=default
+unit=${FABRIIKA_UNIT:-}
+session=${CLAUDE_CODE_SESSION_ID:-}
+milestone="" epic="" agent="" parent="" step="" issue="" issues="" round="" max=""
+data=""
+
+for arg in "$@"; do
+  key=${arg%%=*}
+  value=${arg#*=}
+  [ "$key" != "$arg" ] && [ -n "$value" ] || continue
+  [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+  case "$key" in
+    v|ts|type|data) ;;
+    run) run=$value ;;
+    default_run) default_run=${value//[!A-Za-z0-9._-]/-} ;;
+    unit) unit=$value ;;
+    session) session=$value ;;
+    milestone) milestone=$value ;;
+    epic) epic=$value ;;
+    agent) agent=$value ;;
+    parent) parent=$value ;;
+    step) case "$value" in analysis|review|plan|tdd|tests|fix|train) step=$value ;; esac ;;
+    issue) value=${value#\#}; fab_is_positive_int "$value" && issue=$value ;;
+    round) fab_is_positive_int "$value" && round=$value ;;
+    max) fab_is_positive_int "$value" && max=$value ;;
+    issues)
+      issues=""
+      IFS=', ' read -r -a items <<< "$value"
+      for item in ${items[@]+"${items[@]}"}; do
+        item=${item#\#}
+        fab_is_positive_int "$item" && issues="${issues:+$issues,}$item"
+      done
+      ;;
+    *)
+      if [ "$value" = true ] || [ "$value" = false ] || fab_is_int "$value"; then
+        FAB_JSON=$value
+      else
+        fab_json "$value"
+      fi
+      data="${data:+$data,}\"$key\":$FAB_JSON"
+      ;;
+  esac
+done
+
+run=${run:-$default_run}
+fab_valid_id "$run" || exit 0
+
+line="{\"v\":1,\"ts\":\"$(fab_ts)\",\"run\":\"$run\",\"type\":\"$type\""
+for key in milestone epic unit agent parent session step; do
+  [ -n "${!key}" ] || continue
+  fab_json "${!key}"
+  line="$line,\"$key\":$FAB_JSON"
+done
+for key in issue round max; do
+  [ -z "${!key}" ] || line="$line,\"$key\":${!key}"
+done
+[ -z "$issues" ] || line="$line,\"issues\":[$issues]"
+[ -z "$data" ] || line="$line,\"data\":{$data}"
+
+# dd collects the line and appends it with one write. The printf builtin splits
+# a long line, and then the lines of parallel writers mix.
+mkdir -p "$dir/runs/$run" \
+  && printf '%s}\n' "$line" | dd ibs=65536 obs=1048576 >> "$dir/runs/$run/events.jsonl"
+exit 0
