@@ -14,24 +14,76 @@
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
 . "$here/fabriika-lib.sh" 2>/dev/null || exit 0
-dir=$(fab_dir 2>/dev/null) || exit 0
+fab_dir 2>/dev/null || exit 0
+dir=$FAB_DIR
+for sub in inbox answers; do
+  [ ! -e "$dir/$sub" ] && [ ! -L "$dir/$sub" ] || fab_private "$dir/$sub" || exit 0
+done
 
 # Q-<run>-<n>, Q-<run>-<n>.<correction> or C-<run>-<n>. The run may contain "-".
 id_pattern='^(Q-([A-Za-z0-9._-]+)-([0-9]+)(\.([0-9]+))?|C-([A-Za-z0-9._-]+)-([0-9]+))$'
 
-# A key that stands before a colon cannot occur inside a JSON string, because
-# its quotes would be escaped there. So a pattern finds top-level keys safely.
-field() {
-  printf '%s' "$2" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([A-Za-z0-9._:+-]*\)\".*/\1/p"
+# Print "flat" and then one "key value" line per scalar of a flat JSON object.
+# Print "nested" for an object below the top level, a repeated key or an
+# escaped key: there two readers can disagree on what the record says. Print
+# nothing for text that is not a complete JSON object.
+parse() {
+  awk '
+    function skip() { sub(/^ +/, "") }
+    function take(re) {
+      if (!match($0, re)) return 0
+      token = substr($0, 1, RLENGTH); $0 = substr($0, RLENGTH + 1)
+      return 1
+    }
+    BEGIN {
+      str = "^\"([^\"\\\\]|\\\\.)*\""
+      scalar = "^(-?[0-9][0-9.eE+-]*|true|false|null)"
+    }
+    {
+      if (!sub(/^ *[{]/, "") || !/[}] *$/) exit
+      skip()
+      while (!/^[}] *$/) {
+        if (count++) { if (!sub(/^,/, "")) exit; skip() }
+        if (!take(str)) exit
+        key = substr(token, 2, length(token) - 2)
+        if (key ~ /\\/ || (key in seen)) nested = 1
+        seen[key] = 1
+        skip(); if (!sub(/^:/, "")) exit; skip()
+        if (/^[{]/) { nested = 1; break }
+        if (sub(/^\[/, "")) {
+          items = 0; skip()
+          while (!/^\]/) {
+            if (items++) { if (!sub(/^,/, "")) exit; skip() }
+            if (/^[[{]/) { nested = 1; break }
+            if (!take(str) && !take(scalar)) exit
+            skip()
+          }
+          if (nested) break
+          sub(/^\]/, "")
+        }
+        else if (take(str) || take(scalar)) out = out key " " token "\n"
+        else exit
+        skip()
+      }
+      if (nested) print "nested"
+      else printf "flat\n%s", out
+    }'
 }
 
-# Set BODY to the file as one line without control characters, so the content
-# cannot print a line of its own. Fail on a link, a partial file or another v.
+# Print the value of key $1 when it is a plain word.
+field() { printf '%s\n' "$FIELDS" | sed -n "s/^$1 \"\{0,1\}\([A-Za-z0-9._:+-]*\)\"\{0,1\}\$/\1/p"; }
+
+# Set BODY to the file as one line that is safe to display, and FLAT to true or
+# false. Fail on a link, a partial file or another version.
 load() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 1
-  BODY=$(tr '\n\r\t' '   ' < "$1" | tr -d '\000-\037\177')
-  BODY=${BODY%"${BODY##*[! ]}"}
-  [[ "$BODY" =~ ^\ *\{.*\}$ ]] && [[ "$BODY" =~ \"v\"\ *:\ *1[\ ,}] ]]
+  printf -v BODY '%b' "$(fab_filter clean < "$1")"
+  FIELDS=$(printf '%s\n' "$BODY" | parse)
+  case "$FIELDS" in
+    flat*) FLAT=true; [ "$(field v)" = 1 ] ;;
+    nested) FLAT=false ;;
+    *) return 1 ;;
+  esac
 }
 
 ack() {
@@ -41,10 +93,10 @@ ack() {
   case "$result" in applied|rejected) ;; *) return 0 ;; esac
   case "$id" in
     Q-*) kind=answer file="$dir/answers" run=${BASH_REMATCH[2]} ;;
-    *) kind=command file="$dir/inbox" run="" ;;
+    *) kind=command file="$dir/inbox" run=${BASH_REMATCH[6]} ;;
   esac
   load "$file/$id.json" || return 0
-  run=${run:-$(field run "$BODY")}
+  [ "$kind" = answer ] || [ "$FLAT" = false ] || run=$(field run)
   fab_valid_id "$run" || return 0
   reason="$*"
   fab_json "$reason"
@@ -67,17 +119,22 @@ case "${1:-}" in
 esac
 fab_valid_id "$run" 2>/dev/null || exit 0
 
-# A cloned repository must not bring commands for this agent.
-if [ -n "$(git -C "$dir" ls-files -- inbox answers 2>/dev/null | head -n 1)" ]; then
-  echo "read-inbox: $dir/inbox or answers is tracked by git; ignored" >&2
-  exit 0
-fi
-
 # One row per waiting item: time, number, heading, body. The separator is a
 # control character, which load removed from the body.
 sep=$'\037'
 rows=""
-add_row() { rows="$rows$(field ts "$BODY" | cut -c1-19)$sep$1$sep$2$sep$3"$'\n'; }
+limit=16384
+add_row() {
+  local text=$3 ts=""
+  [ "$FLAT" = false ] || ts=$(field ts)
+  if [ "${#text}" -gt "$limit" ]; then
+    # The cut can split a character; the filter replaces the rest of it.
+    printf -v text '%b' "$(printf '%s' "${text:0:$limit}" | fab_filter clean)"
+    text="$text [cut: $limit of ${#3} bytes shown]"
+  fi
+  rows="$rows${ts:0:19}$sep$1$sep$2$sep$text"$'\n'
+}
+hidden="Content hidden. Reject this item."
 
 for path in "$dir/answers/Q-$run-"*.json; do
   id=${path##*/}
@@ -93,7 +150,11 @@ for path in "$dir/answers/Q-$run-"*.json; do
   done
   [ "$newest" = true ] && [ ! -e "$dir/answers/ack/$id.json" ] || continue
   load "$path" 2>/dev/null || continue
-  add_row "$number" "answer $id" "$BODY"
+  if [ "$FLAT" = true ]; then
+    add_row "$number" "answer $id" "$BODY"
+  else
+    add_row "$number" "answer $id (rejected: not flat)" "$hidden"
+  fi
 done
 
 for path in "$dir/inbox/C-"*.json; do
@@ -102,12 +163,18 @@ for path in "$dir/inbox/C-"*.json; do
   [[ "$id" =~ $id_pattern ]] || continue
   number=${BASH_REMATCH[7]}
   [ ! -e "$dir/inbox/ack/$id.json" ] || continue
+  id_run=${BASH_REMATCH[6]}
   load "$path" 2>/dev/null || continue
-  [ "$(field run "$BODY")" = "$run" ] || continue
-  command=$(field command "$BODY")
+  if [ "$FLAT" = false ]; then
+    # The record cannot say which run it belongs to. Its id can.
+    [ "$id_run" = "$run" ] && add_row "$number" "command $id (rejected: not flat)" "$hidden"
+    continue
+  fi
+  [ "$(field run)" = "$run" ] || continue
+  command=$(field command)
   case "$command" in
     pause|resume|reorder|prompt) add_row "$number" "command $id ($command)" "$BODY" ;;
-    *) add_row "$number" "command $id (unsupported)" "Content hidden. Reject this command." ;;
+    *) add_row "$number" "command $id (unsupported)" "$hidden" ;;
   esac
 done
 

@@ -21,7 +21,8 @@
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
 . "$here/fabriika-lib.sh" 2>/dev/null || exit 0
-dir=$(fab_dir 2>/dev/null) || exit 0
+fab_dir 2>/dev/null || exit 0
+dir=$FAB_DIR
 
 refuse() { echo "ask-question: $1; nothing written" >&2; exit 0; }
 
@@ -87,7 +88,7 @@ done
 # fab_create fails when another writer took the number first. It also fails when
 # the folder is not writable; then the file does not exist and the loop ends.
 until fab_create "$dir/questions/Q-$run-$n.json" "{\"v\":1,\"id\":\"Q-$run-$n\",$body}" 2>/dev/null; do
-  [ -e "$dir/questions/Q-$run-$n.json" ] || exit 0
+  [ -e "$dir/questions/Q-$run-$n.json" ] || [ -L "$dir/questions/Q-$run-$n.json" ] || exit 0
   n=$((n + 1))
 done
 

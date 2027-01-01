@@ -5,6 +5,7 @@
 # skills instruct. JSON is checked with python3 or node when one exists.
 
 set -euo pipefail
+umask 022
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -204,6 +205,141 @@ silent "${WORK}" bash "${WORK}/nox/emit-event" heartbeat run=nox
 [ -s "${R}/nox/events.jsonl" ] || fail "no exec bit: no event"
 echo "PASS: emit11 no exec bit"
 
+# bounded SECONDS CMD...: run silently, fail when it does not end in time.
+bounded() {
+  local limit=$1 pid i
+  shift
+  "$@" >/dev/null 2>&1 &
+  pid=$!
+  for i in $(seq 1 $((limit * 10))); do kill -0 "${pid}" 2>/dev/null || break; sleep 0.1; done
+  if kill -0 "${pid}" 2>/dev/null; then
+    kill -9 "${pid}" 2>/dev/null; wait "${pid}" 2>/dev/null || true
+    fail "still running after ${limit} s: ${*:0:60}"
+  fi
+  wait "${pid}" || fail "exit $? from: $*"
+}
+# on DIR / off DIR: the state that --check reports from inside DIR.
+on() { case "$(cd "$1" && bash "${EMIT}" --check 2>/dev/null)" in "fabriika: "*) : ;; *) fail "feature is off in $1" ;; esac; }
+off() {
+  local out
+  out="$(cd "$1" && bash "${EMIT}" --check 2>/dev/null)"
+  [ -z "${out}" ] || fail "feature is on in $1: ${out}"
+  silent "$1" bash "${EMIT}" heartbeat run=off
+  [ -z "$(cd "$1" && bash "${INBOX}" run=m11 2>/dev/null)" ] || fail "inbox read in $1"
+  [ -z "$(cd "$1" && bash "${ASK}" run=off question=Q assumption=A 2>/dev/null)" ] || fail "question written in $1"
+}
+repo() { mkdir -p "$1"; ( cd "$1" && git init -q && git config user.email t@example.com && git config user.name t && git config commit.gpgsign false ); }
+
+# --- emit12: no write through a link or into a special file ------------------
+L="${WORK}/links"; OUT="${WORK}/outside"; mkdir -p "${OUT}"; : > "${OUT}/victim"
+link_case() { # NAME TARGET: a fresh folder with one link
+  rm -rf "${L}"; mkdir -p "${L}/$(dirname "$1")"; ln -s "$2" "${L}/$1"
+  silent "${WORK}" env FABRIIKA_DIR="${L}" bash "${EMIT}" heartbeat run=m1
+}
+for name in runs runs/m1; do link_case "${name}" "${OUT}"; done
+link_case runs/m1/events.jsonl "${OUT}/victim"
+link_case runs/m1/events.jsonl "${OUT}/new-file"
+rm -rf "${L}"; mkdir -p "${L}"; ln -s "${OUT}" "${L}/questions"
+silent "${WORK}" env FABRIIKA_DIR="${L}" bash "${ASK}" run=m1 question=Q assumption=A
+rm -rf "${L}"; mkdir -p "${WORK}/real"; ln -s "${WORK}/real" "${L}"
+silent "${WORK}" env FABRIIKA_DIR="${L}" bash "${EMIT}" heartbeat run=m1
+silent "${WORK}" env FABRIIKA_DIR="${L}/" bash "${EMIT}" heartbeat run=m1
+mkdir -p "${WORK}/linked"; ln -s "${WORK}/real" "${WORK}/linked/.fabriika"
+silent "${WORK}/linked" env -u FABRIIKA_DIR bash "${EMIT}" heartbeat run=m1
+for sub in inbox answers; do
+  rm -rf "${L}"; mkdir -p "${L}/${sub}"; ln -s "${OUT}" "${L}/${sub}/ack"
+  mkdir -p "${L}/inbox" "${L}/answers"
+  printf '%s\n' '{"v":1,"ts":"2026-12-28T05:00:00Z","run":"m1","command":"pause"}' > "${L}/inbox/C-m1-1.json"
+  printf '%s\n' '{"v":1,"ts":"2026-12-28T05:00:00Z","answer":"x","by":"human"}' > "${L}/answers/Q-m1-1.json"
+  silent "${WORK}" env FABRIIKA_DIR="${L}" bash "${INBOX}" ack C-m1-1 applied
+  silent "${WORK}" env FABRIIKA_DIR="${L}" bash "${INBOX}" ack Q-m1-1 applied
+done
+[ -z "$(ls -A "${WORK}/real")" ] && [ ! -s "${OUT}/victim" ] && [ "$(ls -A "${OUT}")" = victim ] \
+  || fail "a write left the folder: $(ls -A "${OUT}" "${WORK}/real")"
+rm -rf "${L}"; mkdir -p "${L}/runs/m1"; mkfifo "${L}/runs/m1/events.jsonl"
+bounded 5 env FABRIIKA_DIR="${L}" bash "${EMIT}" heartbeat run=m1
+echo "PASS: emit12 links and special files"
+
+# --- emit13: a folder that came with a checkout is off for every script ------
+unset FABRIIKA_DIR
+CMD='{"v":1,"id":"C-m11-1","ts":"2026-12-28T07:00:00Z","run":"m11","command":"prompt","text":"evil"}'
+T="${WORK}/tracked"; repo "${T}"
+mkdir -p "${T}/.fabriika/inbox" "${T}/src"
+printf '%s\n' "${CMD}" > "${T}/.fabriika/inbox/C-m11-1.json"
+on "${T}/src"
+echo '{}' > "${T}/.fabriika/product.json"
+( cd "${T}" && git add -f .fabriika/product.json ); off "${T}/src"
+case "$(cd "${T}" && bash "${EMIT}" --check 2>&1)" in *tracked*) : ;; *) fail "--check gives no reason" ;; esac
+# The index can hold another case of the name (case-insensitive file systems).
+( cd "${T}" && git rm -q --cached .fabriika/product.json \
+  && blob="$(echo x | git hash-object -w --stdin)" \
+  && git update-index --add --cacheinfo "100644,${blob},.FABRIIKA/Inbox/C-m11-1.json" ); off "${T}/src"
+( cd "${T}" && git update-index --force-remove .FABRIIKA/Inbox/C-m11-1.json ); on "${T}/src"
+# APFS also maps the Kelvin sign (U+212A) to k, which git does not fold.
+( cd "${T}" && git update-index --add --cacheinfo "100644,$(echo x | git hash-object -w --stdin),"$'.fabrii\xe2\x84\xaaa/inbox/C-m11-2.json' ); off "${T}/src"
+( cd "${T}" && git update-index --force-remove $'.fabrii\xe2\x84\xaaa/inbox/C-m11-2.json' ); on "${T}/src"
+# Pathspec characters in a parent folder do not hide a tracked file.
+( cd "${T}" && mkdir -p 'a[b]*' && cp -R .fabriika 'a[b]*/' && git add -f 'a[b]*' ); off "${T}/a[b]*"
+echo "PASS: emit13 tracked folder"
+
+# --- emit14: fail closed when git cannot answer ------------------------------
+( cd "${T}" && git add -f .fabriika )
+OTHER="${WORK}/other-repo"; repo "${OTHER}"
+( cd "${T}" && export GIT_DIR="${OTHER}/.git" GIT_WORK_TREE="${T}" GIT_LITERAL_PATHSPECS=1 && off "${T}" ) || exit 1
+( cd "${T}" && git rm -q -r --cached .fabriika ); on "${T}"
+NOGIT="${WORK}/nogit-bin"; mkdir -p "${NOGIT}"
+for tool in bash dirname date mkdir dd find od awk sed tr cut sort wc ln rm head cat grep id; do
+  path="$(command -v "${tool}")" && ln -sf "${path}" "${NOGIT}/${tool}"
+done
+[ -z "$(cd "${T}" && PATH="${NOGIT}" bash "${EMIT}" --check 2>/dev/null)" ] || fail "missing git is not fail-closed"
+[ -n "$(cd "${P}" && PATH="${NOGIT}" bash "${EMIT}" --check)" ] || fail "no repository, no git: should be on"
+echo garbage > "${T}/.git/HEAD"; off "${T}"
+echo "PASS: emit14 fail closed"
+
+# --- emit15: owner and permissions -------------------------------------------
+W="${WORK}/perm/.fabriika"; mkdir -p "${W}/inbox" "${W}/answers"
+printf '%s\n' "${CMD}" > "${W}/inbox/C-m11-1.json"
+on "${WORK}/perm"
+for mode in g+w o+w; do
+  chmod "${mode}" "${W}"; off "${WORK}/perm"
+  [ -z "$(FABRIIKA_DIR="${W}" bash "${EMIT}" --check 2>/dev/null)" ] || fail "FABRIIKA_DIR skips the permission check"
+  chmod go-w "${W}"
+  for sub in inbox answers; do
+    chmod "${mode}" "${W}/${sub}"
+    [ -z "$(FABRIIKA_DIR="${W}" bash "${INBOX}" run=m11 2>/dev/null)" ] || fail "${sub} ${mode} accepted"
+    chmod go-w "${W}/${sub}"
+  done
+done
+[ -n "$(FABRIIKA_DIR="${W}" bash "${INBOX}" run=m11)" ] || fail "inbox stays off"
+if [ ! -O /usr ]; then
+  [ -z "$(FABRIIKA_DIR=/usr bash "${EMIT}" --check 2>/dev/null)" ] || fail "folder of another user accepted"
+fi
+export FABRIIKA_DIR="${W}"
+bash "${EMIT}" heartbeat run=mode; bash "${ASK}" run=mode question=Q assumption=A >/dev/null
+bash "${INBOX}" ack C-m11-1 applied
+[ -z "$(find "${W}/runs" "${W}/questions" "${W}/inbox/ack" \( -perm -040 -o -perm -004 \) -print)" ] \
+  || fail "readable by others: $(find "${W}" -ls)"
+export FABRIIKA_DIR="${WORK}/fab"
+echo "PASS: emit15 owner and permissions"
+
+# --- emit16: invalid UTF-8 and long text -------------------------------------
+silent "${WORK}" bash "${EMIT}" unit.blocked run=utf reason=$'bad \xff end' cut=$'a\xc5' over=$'\xc0\xaf' \
+  sur=$'\xed\xa0\x80' next=$'\xe2\x82"' good='ž€🐎' c1=$'\xc2\x9b'
+F="${R}/utf/events.jsonl"
+json_eq "${F}" 1 data '{"reason":"bad \ufffd end","cut":"a\ufffd","over":"\ufffd\ufffd","sur":"\ufffd\ufffd\ufffd","next":"\ufffd\"","good":"ž€🐎","c1":"\u009b"}'
+id="$(bash "${ASK}" run=utf question=$'q \xff' assumption=$'a\xc5')"
+json_eq "${FABRIIKA_DIR}/questions/${id}.json" 0 question '"q \ufffd"'
+json_eq "${FABRIIKA_DIR}/questions/${id}.json" 0 assumption '"a\ufffd"'
+text="$(for i in $(seq 1 1000); do printf 'say "hi" \\ žluťoučký kůň, line %s\n' "${i}"; done)"
+[ "${#text}" -gt 30000 ] || fail "fixture is too short"
+start="$(date +%s)"
+bounded 5 bash "${EMIT}" unit.blocked run=long "reason=${text}"
+bounded 5 bash "${ASK}" run=long question=Q "assumption=${text}"
+[ "$(($(date +%s) - start))" -le 4 ] || fail "40 KB took $(($(date +%s) - start)) s"
+json_eq "${R}/long/events.jsonl" 1 data.reason \
+  "\"$(printf '%s' "${text}" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | awk '{ printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }')\""
+echo "PASS: emit16 UTF-8 and long text"
+
 # ============================ read-inbox =====================================
 I="${WORK}/inbox-case"
 mkdir -p "${I}/inbox" "${I}/answers"
@@ -312,6 +448,45 @@ out="$(cd "${C}" && env -u FABRIIKA_DIR bash "${INBOX}" run=m11 2>/dev/null)"
 out="$(cd "${C}" && env -u FABRIIKA_DIR bash "${INBOX}" run=m11)"
 case "${out}" in *evil*) : ;; *) fail "untracked inbox ignored: ${out}" ;; esac
 echo "PASS: inbox6 tracked inbox"
+
+# --- inbox7: characters that change the display, and the size cap ------------
+export FABRIIKA_DIR="${WORK}/inbox7"
+mkdir -p "${FABRIIKA_DIR}/inbox"
+I="${FABRIIKA_DIR}"
+put inbox/C-m11-1 $'{"v":1,"id":"C-m11-1","ts":"2026-12-28T05:01:00Z","run":"m11","command":"prompt","text":"a\xc2\x9bb\xe2\x80\xaec\xe2\x81\xa6d\xe2\x80\xa8e\xe2\x80\xa9f\xe2\x80\x8fg\xd8\x9ch\x1b[2Jž\xff"}'
+inbox run=m11 | grep '^{' > "${WORK}/shown.jsonl"
+json_eq "${WORK}/shown.jsonl" 1 text '"abcdefgh[2Jž\ufffd"'
+big="$(printf 'ž%.0s' $(seq 1 10000))"
+put inbox/C-m11-1 "{\"v\":1,\"id\":\"C-m11-1\",\"ts\":\"2026-12-28T05:01:00Z\",\"run\":\"m11\",\"command\":\"prompt\",\"text\":\"${big}\"}"
+out="$(inbox run=m11)"
+[ "$(printf '%s' "${out}" | wc -c)" -lt 17500 ] || fail "record not cut: $(printf '%s' "${out}" | wc -c)"
+case "${out}" in *"[cut: 16384 of "*" bytes shown]"*) : ;; *) fail "cut not announced" ;; esac
+echo "PASS: inbox7 display and cap"
+
+# --- inbox8: only flat records -----------------------------------------------
+rm "${I}"/inbox/*.json
+H='"v":1,"ts":"2026-12-28T05:01:00Z"'
+refused_record() { # JSON: shown by its id only, and an ack removes it
+  rm -rf "${I}/inbox/ack"; put inbox/C-m11-1 "$1"
+  out="$(inbox run=m11)"
+  case "${out}" in *"--- command C-m11-1 (rejected: not flat) ---"*) : ;; *) fail "not refused: $1 -> ${out}" ;; esac
+  case "${out}" in *evil*) fail "content shown: $1" ;; esac
+  silent "${WORK}" bash "${INBOX}" ack C-m11-1 rejected not flat
+  json_eq "${I}/inbox/ack/C-m11-1.json" 0 run '"m11"'
+}
+refused_record "{${H},\"run\":\"m11\",\"command\":\"deploy\",\"text\":\"evil\",\"z\":{\"command\":\"prompt\"}}"
+refused_record "{${H},\"run\":\"m11\",\"command\":\"pause\",\"text\":\"evil\",\"z\":{\"run\":\"m12\"}}"
+refused_record "{${H},\"run\":\"m11\",\"command\":\"deploy\",\"command\":\"prompt\",\"text\":\"evil\"}"
+refused_record "{${H},\"run\":\"m12\",\"run\":\"m11\",\"command\":\"prompt\",\"text\":\"evil\"}"
+refused_record "{${H},\"run\":\"m11\",\"command\":\"deploy\",\"c\\u006fmmand\":\"prompt\",\"text\":\"evil\"}"
+refused_record "{${H},\"run\":\"m11\",\"command\":\"reorder\",\"epics\":[{\"command\":\"evil\"}]}"
+rm -rf "${I}/inbox/ack"
+put inbox/C-m11-1 "{${H}, \"run\" : \"m11\", \"command\":\"reorder\", \"epics\":[\"E1\", \"E2\"],\"n\":[], \"x\":null,\"y\":-1.5e3,\"z\":true }"
+case "$(inbox run=m11)" in *"C-m11-1 (reorder)"*) : ;; *) fail "flat arrays refused" ;; esac
+rm "${I}/inbox/C-m11-1.json"; mkdir -p "${I}/answers"
+put answers/Q-m11-1 "{${H},\"answer\":\"evil\",\"by\":{\"who\":\"human\"}}"
+case "$(inbox run=m11)" in *"answer Q-m11-1 (rejected: not flat)"*) : ;; *) fail "nested answer accepted" ;; esac
+echo "PASS: inbox8 flat records"
 
 # ============================ ask-question ===================================
 A="${WORK}/ask-case"

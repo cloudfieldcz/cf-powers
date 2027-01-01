@@ -5,7 +5,7 @@
 # chain it to a command that matters.
 #
 # Usage: bash emit-event TYPE [key=value ...]
-#        bash emit-event --check     print the contract folder, if there is one
+#        bash emit-event --check     print "fabriika: <folder>" when events are on
 #
 #   run=NAME          run slug; otherwise $FABRIIKA_RUN, otherwise "default"
 #   default_run=NAME  run slug to use when neither run= nor $FABRIIKA_RUN is set
@@ -20,13 +20,16 @@
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
 . "$here/fabriika-lib.sh" 2>/dev/null || exit 0
-dir=$(fab_dir 2>/dev/null) || exit 0
-
 if [ "${1:-}" = "--check" ]; then
-  printf 'fabriika: %s\n' "$dir" 2>/dev/null
+  if fab_dir 2>/dev/null; then
+    printf 'fabriika: %s\n' "$FAB_DIR" 2>/dev/null
+  elif [ -n "$FAB_WHY" ]; then
+    printf 'events are off: %s\n' "$FAB_WHY" >&2
+  fi
   exit 0
 fi
 exec </dev/null >/dev/null 2>&1
+fab_dir || exit 0
 
 type=${1:-}
 [[ "$type" =~ ^[a-z_]+(\.[a-z_]+)?$ ]] || exit 0
@@ -87,6 +90,9 @@ done
 
 # dd collects the line and appends it with one write. The printf builtin splits
 # a long line, and then the lines of parallel writers mix.
-mkdir -p "$dir/runs/$run" \
-  && printf '%s}\n' "$line" | dd ibs=65536 obs=1048576 >> "$dir/runs/$run/events.jsonl"
+folder="$FAB_DIR/runs/$run"
+file="$folder/events.jsonl"
+fab_plain_dir "$FAB_DIR/runs" && fab_plain_dir "$folder" && mkdir -p "$folder" || exit 0
+[ ! -L "$file" ] && { [ -f "$file" ] || [ ! -e "$file" ]; } || exit 0
+printf '%s}\n' "$line" | dd ibs=65536 obs=1048576 >> "$file"
 exit 0
