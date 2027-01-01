@@ -25,8 +25,9 @@ as before. Agents use the short [operational reference](../skills/using-superpow
 7. **Versions.** Every record has `v`. A reader ignores unknown fields and unknown event
    types. It rejects a record with a different `v`. A breaking change increments `v`.
 8. **Names.** A run slug and every id used in a file name match `^[A-Za-z0-9._-]+$`.
-   `.` and `..` are not valid. A run slug also has no leading dot and at most 64
-   characters. The scripts drop a call with another run slug.
+   `.` and `..` are not valid. A run slug also has no leading dot and at most 128
+   characters. The scripts drop a call with another run slug. A plan file name that is
+   the default run loses its leading dots.
 9. **Not in git.** Keep `.fabriika/` out of repositories. One tracked file in it turns the
    feature off.
 10. **Flat answers and commands.** An answer or a command is one JSON object. Its values are
@@ -42,7 +43,7 @@ as before. Agents use the short [operational reference](../skills/using-superpow
   questions/<id>.json           # owner: the agent that asks
   answers/<id>.json             # owner: the observer
   answers/<id>.<n>.json         # owner: the observer (correction of an answer)
-  answers/ack/<answer>.json     # owner: the orchestrating agent
+  answers/ack/<answer>.json     # owner: the agent that asked the question
   inbox/<id>.json               # owner: the observer (commands)
   inbox/ack/<id>.json           # owner: the orchestrating agent
 ```
@@ -79,9 +80,11 @@ A host without hooks, such as Codex, gives no note. There the session learns the
 from the check of the first skill that emits. A session that loads no such skill writes
 no `run.started`, unless the starter puts that instruction into its prompt.
 
-Only the session that the starter launched writes the run events and reads the inbox.
-It starts every nested session with `env -u FABRIIKA_RUN -u FABRIIKA_UNIT -u
-FABRIIKA_ROLE`, so a nested session does not count as a started run.
+Only a session that the starter launched writes the run events and reads the inbox. With
+several sessions in one run, only the session with the role `orchestrator`, or the one
+session without a role, writes `run.started` and `run.finished`. A session starts every
+nested session with `env -u FABRIIKA_RUN -u FABRIIKA_UNIT -u FABRIIKA_ROLE`, so a nested
+session does not count as a started run.
 
 ### Several sessions of one run
 
@@ -93,8 +96,17 @@ role into the question. With a role set, `read-inbox` works like this:
 - An answer goes only to the role that asked the question. A question without a role
   counts as a question of the orchestrator.
 
-Without `FABRIIKA_ROLE` the session gets every item of the run, as before. The role is a
-routing label between sessions of one owner. It is not an access control.
+Unset or empty `FABRIIKA_ROLE` means no role: the session gets every item of the run, as
+before. A value that is set but is not a role word (`Validator`, a trailing space) gets
+nothing: `read-inbox` shows and acknowledges no item and says so on stderr, and
+`ask-question` writes no question.
+
+A role other than `orchestrator` sees only its own answers. So the commands of a run
+wait until a session with the role `orchestrator`, or a session without a role, reads
+them. An observer shows a command as waiting until its ack exists.
+
+The role is a routing label between sessions of one owner. It is not an access control:
+every session of the owner can read and write the whole folder.
 
 ## Events
 
@@ -229,7 +241,7 @@ Rules for the agent:
 Checks of the scripts. A failed check turns the feature off:
 
 - `.fabriika` is a real folder, not a link. The agent's user owns it, and group and others
-  cannot write it. The same applies to `FABRIIKA_DIR`, `inbox/` and `answers/`.
+  cannot write it. The same applies to `FABRIIKA_DIR`, `inbox/`, `answers/`, `questions/` and `runs/`.
 - Git tracks nothing in the folder, in any case of its name. Inside a repository, an error
   of git or a missing git counts as tracked.
 - The scripts do not follow a link at `runs/`, `runs/<run>/`, `events.jsonl`, `questions/`,

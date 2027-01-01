@@ -144,7 +144,7 @@ case "${base}" in *"observer started this session"*) fail "hook names a run with
 got="$(hook env FABRIIKA_RUN=r-20270101-1)"
 case "${got}" in *'observer started this session as run `r-20270101-1`'*) : ;; *) fail "hook does not name the run" ;; esac
 [ "$(hook env FABRIIKA_RUN='x"; rm -rf /')" = "${base}" ] || fail "hook passes an invalid run slug"
-[ "$(hook env FABRIIKA_RUN="$(printf 'a%.0s' $(seq 1 65))")" = "${base}" ] || fail "hook passes a long run slug"
+[ "$(hook env FABRIIKA_RUN="$(printf 'a%.0s' $(seq 1 129))")" = "${base}" ] || fail "hook passes a long run slug"
 if command -v python3 >/dev/null 2>&1; then
   printf '%s' "${got}" | python3 -c 'import json,sys; json.load(sys.stdin)' || fail "hook output is not JSON"
 fi
@@ -633,7 +633,7 @@ echo "PASS: ask5 unwritable folder"
 N="${WORK}/named"
 mkdir -p "${N}/inbox" "${N}/answers"
 export FABRIIKA_DIR="${N}"
-LONG="$(printf 'a%.0s' $(seq 1 65))"
+LONG="$(printf 'a%.0s' $(seq 1 129))"
 
 # --- run1: one rule for the run slug, on the check and on every write ---------
 silent "${WORK}" env FABRIIKA_RUN="${LONG}" bash "${EMIT}" heartbeat
@@ -644,8 +644,17 @@ silent "${WORK}" bash "${EMIT}" heartbeat run=.hid
 [ "$(cd "${WORK}" && FABRIIKA_RUN=.hid bash "${EMIT}" --check)" = "fabriika: ${N}" ] || fail "--check prints a slug with a leading dot"
 [ -z "$(cd "${WORK}" && bash "${ASK}" "run=${LONG}" question=Q assumption=A 2>/dev/null)" ] || fail "ask-question takes a long run slug"
 [ -z "$(cd "${WORK}" && bash "${INBOX}" "run=${LONG}" 2>&1)" ] || fail "read-inbox takes a long run slug"
-silent "${WORK}" bash "${EMIT}" heartbeat "run=$(printf 'a%.0s' $(seq 1 64))"
-[ -d "${N}/runs/$(printf 'a%.0s' $(seq 1 64))" ] || fail "a slug of 64 characters is refused"
+silent "${WORK}" bash "${EMIT}" heartbeat "run=$(printf 'a%.0s' $(seq 1 128))"
+[ -d "${N}/runs/$(printf 'a%.0s' $(seq 1 128))" ] || fail "a slug of 128 characters is refused"
+[ "$(hook env FABRIIKA_RUN="$(printf 'a%.0s' $(seq 1 128))")" != "${base}" ] || fail "hook refuses a slug of 128 characters"
+rm -rf "${N}/runs"
+# A plan file name is the default run. Real names reach 77 characters, and some start with a dot.
+PLAN="2026-12-28-a-plan-file-name-that-is-longe-than-sixty-four-characters-in-all.x"
+[ "${#PLAN}" -eq 77 ] || fail "test setup: plan name has ${#PLAN} characters"
+silent "${WORK}" env -u FABRIIKA_RUN bash "${EMIT}" heartbeat "default_run=${PLAN}"
+[ -d "${N}/runs/${PLAN}" ] || fail "a plan name of 77 characters writes no event"
+silent "${WORK}" env -u FABRIIKA_RUN bash "${EMIT}" heartbeat default_run=..dotfiles
+[ -d "${N}/runs/dotfiles" ] || fail "a default run with a leading dot writes no event"
 rm -rf "${N}/runs"
 echo "PASS: run1 one slug rule"
 
@@ -667,8 +676,12 @@ qn="$(cd "${WORK}" && bash "${ASK}" run=m20 question=Plain assumption=A)"
 [ "${qo}" = Q-m20-1 ] && [ "${qv}" = Q-m20-2 ] && [ "${qn}" = Q-m20-3 ] || fail "question ids: ${qo} ${qv} ${qn}"
 json_eq "${N}/questions/Q-m20-2.json" 0 role '"validator"'
 json_eq "${N}/questions/Q-m20-3.json" 0 role null
-( cd "${WORK}" && FABRIIKA_ROLE='bad role' bash "${ASK}" run=m20 question=X assumption=A >/dev/null )
-json_eq "${N}/questions/Q-m20-4.json" 0 role null
+# A role that is set but not valid gets nothing: no question, no item, no ack.
+for bad in 'bad role' Validator 'validator '; do
+  out="$(cd "${WORK}" && FABRIIKA_ROLE="${bad}" bash "${ASK}" run=m20 question=X assumption=A 2>/dev/null)"
+  [ -z "${out}" ] || fail "ask-question takes the role '${bad}'"
+done
+[ ! -e "${N}/questions/Q-m20-4.json" ] || fail "a question with an invalid role was written"
 for n in 1 2 3; do printf '%s\n' "{${H2},\"answer\":\"answer ${n}\",\"by\":\"human\"}" > "${N}/answers/Q-m20-${n}.json"; done
 printf '%s\n' "{${H2},\"run\":\"m20\",\"command\":\"pause\"}" > "${N}/inbox/C-m20-1.json"
 heads() { (cd "${WORK}" && env "$@" bash "${INBOX}" run=m20 2>&1) | sed -n 's/^--- \(.*\) ---$/\1/p' | tr '\n' '|'; }
@@ -685,5 +698,37 @@ silent "${WORK}" env FABRIIKA_ROLE=validator bash "${INBOX}" ack Q-m20-2 applied
 [ -e "${N}/answers/ack/Q-m20-2.json" ] || fail "a validator cannot acknowledge its own answer"
 silent "${WORK}" env FABRIIKA_ROLE=orchestrator bash "${INBOX}" ack C-m20-1 applied
 [ -e "${N}/inbox/ack/C-m20-1.json" ] || fail "the orchestrator cannot acknowledge a command"
+out="$(cd "${WORK}" && FABRIIKA_ROLE=Validator bash "${INBOX}" run=m20 2>/dev/null)"
+[ -z "${out}" ] || fail "an invalid role reads the inbox: ${out}"
+err="$(cd "${WORK}" && FABRIIKA_ROLE=Validator bash "${INBOX}" run=m20 2>&1 >/dev/null)"
+[ "$(printf '%s\n' "${err}" | wc -l | tr -d ' ')" = 1 ] && [ -n "${err}" ] || fail "an invalid role gives no single warning: ${err}"
+silent "${WORK}" env FABRIIKA_ROLE=Validator bash "${INBOX}" ack Q-m20-3 applied
+[ ! -e "${N}/answers/ack/Q-m20-3.json" ] || fail "an invalid role acknowledged an answer"
+[ "$(heads FABRIIKA_ROLE=)" = "answer Q-m20-1|answer Q-m20-3|end of inbox|" ] || fail "an empty role is not 'no role': $(heads FABRIIKA_ROLE=)"
 echo "PASS: role1 commands and answers by role"
+
+# --- role2: a run slug with dots, and a correction of an answer ---------------
+qd="$(cd "${WORK}" && FABRIIKA_ROLE=validator bash "${ASK}" run=v1.2 question=Dotted assumption=A)"
+[ "${qd}" = Q-v1.2-1 ] || fail "question id of a dotted run: ${qd}"
+printf '%s\n' "{${H2},\"answer\":\"first\",\"by\":\"human\"}" > "${N}/answers/Q-v1.2-1.json"
+printf '%s\n' "{${H2},\"answer\":\"second\",\"by\":\"human\"}" > "${N}/answers/Q-v1.2-1.1.json"
+dotted() { (cd "${WORK}" && env "$@" bash "${INBOX}" run=v1.2 2>&1) | sed -n 's/^--- \(.*\) ---$/\1/p' | tr '\n' '|'; }
+[ "$(dotted FABRIIKA_ROLE=validator)" = "answer Q-v1.2-1.1|end of inbox|" ] || fail "validator, dotted run: $(dotted FABRIIKA_ROLE=validator)"
+[ -z "$(dotted FABRIIKA_ROLE=orchestrator)" ] || fail "orchestrator got the answer of the validator: $(dotted FABRIIKA_ROLE=orchestrator)"
+silent "${WORK}" env FABRIIKA_ROLE=orchestrator bash "${INBOX}" ack Q-v1.2-1.1 applied
+[ ! -e "${N}/answers/ack/Q-v1.2-1.1.json" ] || fail "the orchestrator acknowledged the answer of the validator"
+silent "${WORK}" env FABRIIKA_ROLE=validator bash "${INBOX}" ack Q-v1.2-1.1 applied
+[ -e "${N}/answers/ack/Q-v1.2-1.1.json" ] || fail "the validator cannot acknowledge a correction of its answer"
+echo "PASS: role2 dotted run and correction"
+
+# --- safe1: questions/ and runs/ must be private folders too -------------------
+for sub in questions runs; do
+  U="${WORK}/unsafe-${sub}"
+  mkdir -p "${U}" "${WORK}/open-${sub}"
+  chmod 777 "${WORK}/open-${sub}"
+  ln -s "${WORK}/open-${sub}" "${U}/${sub}"
+  out="$(cd "${WORK}" && FABRIIKA_DIR="${U}" bash "${EMIT}" --check 2>/dev/null)"
+  [ -z "${out}" ] || fail "a contract folder with ${sub}/ as a link to an open folder is on"
+done
+echo "PASS: safe1 questions and runs folders"
 echo "ALL PASS"

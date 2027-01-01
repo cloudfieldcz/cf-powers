@@ -32,6 +32,9 @@ start form of fabriika, named this run. The first message of the session is the 
   the job names one issue. Emit `run.finished reason=done` when the job is complete, or
   `reason=stopped` when you stop before that.
 - Emit `run.started` once. After a compaction, do not emit it again.
+- When `FABRIIKA_ROLE` is set to another role than `orchestrator`, emit neither
+  `run.started` nor `run.finished`. The run belongs to the orchestrator session; you are
+  a second session in it. Your other events and questions use the same `run=`.
 - Start every nested session (`claude -p`, `codex exec`, a script that starts an agent)
   with `env -u FABRIIKA_RUN -u FABRIIKA_UNIT -u FABRIIKA_ROLE`. Only the session that the
   starter launched emits the run events and reads the inbox.

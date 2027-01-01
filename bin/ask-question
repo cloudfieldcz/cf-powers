@@ -80,7 +80,7 @@ body="$body,\"assumption\":$FAB_JSON,\"blocking\":$blocking"
 [ -z "$kind" ] || body="$body,\"kind\":\"$kind\""
 
 # read-inbox gives the answer only to a session of this role.
-fab_role
+fab_role || refuse "FABRIIKA_ROLE is not a role word"
 role=${FAB_ROLE:+\"role\":\"$FAB_ROLE\",}
 
 n=1

@@ -81,10 +81,20 @@ the observer contract. Do not interpret a green
 baseline check as verification of every distributed file or as a signature.
 The fail-closed injection of the Claude hook is unchanged.
 
-The hook has one input from the environment: `FABRIIKA_RUN`. When it is a run slug
-(`[A-Za-z0-9._-]`, no leading dot, at most 64 characters) and `bin/emit-event --check`
-confirms a safe contract folder, the hook adds one fixed note after the
+The hook reads `FABRIIKA_RUN` from the environment. When it is a run slug
+(`[A-Za-z0-9._-]`, no leading dot, at most 128 characters), the hook runs
+`bin/emit-event --check`. That check reads `FABRIIKA_DIR`, the working directory and its
+parents, and it runs `git` to see that the contract folder is not tracked. When the
+check confirms a safe contract folder, the hook adds one fixed note after the
 `<EXTREMELY_IMPORTANT>` block. The note holds the slug and the absolute path of
 `events.md`, and says that the name grants nothing. Any other value adds nothing. The
-hook writes no file and emits no event. Whoever sets the environment of the session can
-set this variable; that party can already choose the prompt.
+hook writes no file and emits no event.
+
+The hook runs `bin/emit-event` and `bin/fabriika-lib.sh` before it verifies the
+baseline, and the baseline does not cover these two files. The hook entry has a timeout
+of 15 seconds; when the check hangs, Claude Code cancels the hook and the session
+starts without the skill block.
+
+Whoever sets the environment of the session can set these variables; that party can
+already choose the prompt. `FABRIIKA_ROLE` is a routing label between the sessions of
+one owner, not an access control. The hook does not read it.

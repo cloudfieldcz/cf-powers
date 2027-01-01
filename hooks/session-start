@@ -50,7 +50,7 @@ warning_escaped=$(escape_for_json "$warning_message")
 # bin/fabriika-lib.sh. The check confirms the contract folder; without one the
 # session has nowhere to write, and the note stays out.
 run_note=""
-if [ -n "${FABRIIKA_RUN:-}" ] && (LC_ALL=C; [[ "${FABRIIKA_RUN}" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$ ]]); then
+if [ -n "${FABRIIKA_RUN:-}" ] && (LC_ALL=C; [[ "${FABRIIKA_RUN}" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$ ]]); then
     run_check=$(bash "${PLUGIN_ROOT}/bin/emit-event" --check 2>/dev/null || true)
     if [ "${run_check##*$'\n'}" = "run: ${FABRIIKA_RUN}" ]; then
         events_doc=$(escape_for_json "${PLUGIN_ROOT}/skills/using-superpowers/references/events.md")

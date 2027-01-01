@@ -7,9 +7,12 @@
 #        bash read-inbox ack ID applied|rejected [REASON ...]
 #
 # ID is the one in the printed heading. The run defaults to $FABRIIKA_RUN, then
-# to "default". With $FABRIIKA_ROLE set, commands go only to the role
-# "orchestrator", and an answer goes only to the role that asked the question. An ack is a new file, answers/ack/<id>.json or
+# to "default". An ack is a new file, answers/ack/<id>.json or
 # inbox/ack/<id>.json, and one event. The first ack of an id wins.
+#
+# With $FABRIIKA_ROLE set, commands go only to the role "orchestrator", and an
+# answer goes only to the role that asked the question. A value that is not a
+# role word gets nothing.
 # Contract: docs/fabriika-contract.md
 # shellcheck disable=SC1007,SC1091
 
@@ -94,12 +97,20 @@ load() {
 # True when this session may handle the item. A starter sets FABRIIKA_ROLE:
 # then commands belong to the orchestrator session, and an answer belongs to
 # the session that asked. Without a role every item belongs to the caller.
-fab_role
+fab_role || {
+  [ "${1:-}" = ack ] || echo "read-inbox: FABRIIKA_ROLE is not a role word; nothing is shown" >&2
+  exit 0
+}
+# mine changes BASH_REMATCH. A caller reads its own matches before the call.
 mine() {
   [ -n "$FAB_ROLE" ] || return 0
   case "$1" in
     command) [ "$FAB_ROLE" = orchestrator ] ;;
-    *) [ "$(fab_question_role "$dir/questions/${2%%.*}.json")" = "$FAB_ROLE" ] ;;
+    *)
+      # The question of an answer or of its correction: Q-<run>-<n>. The run can hold dots.
+      [[ "$2" =~ ^(.*-[0-9]+)(\.[0-9]+)?$ ]] || return 1
+      [ "$(fab_question_role "$dir/questions/${BASH_REMATCH[1]}.json")" = "$FAB_ROLE" ]
+      ;;
   esac
 }
 
