@@ -94,7 +94,10 @@ done
 # line that another writer appended after it.
 folder="$FAB_DIR/runs/$run"
 file="$folder/events.jsonl"
-fab_plain_dir "$FAB_DIR/runs" && fab_plain_dir "$folder" && mkdir -p "$folder" || exit 0
-[ ! -L "$file" ] && { [ -f "$file" ] || [ ! -e "$file" ]; } || exit 0
+mkdir -p "$FAB_DIR"
+fab_make_dir "$FAB_DIR/runs" && fab_make_dir "$folder" || exit 0
+[ ! -L "$file" ] || exit 0
+# Ask "exists" before "regular", so a file that appears in between is accepted.
+if [ -e "$file" ] && [ ! -f "$file" ]; then exit 0; fi
 printf '%s}\n' "$line" | dd ibs=65536 obs=1048576 conv=notrunc >> "$file"
 exit 0

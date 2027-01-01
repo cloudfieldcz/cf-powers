@@ -85,6 +85,7 @@ for path in "$dir/questions/Q-$run-"*.json; do
   used=${used%.json}
   fab_is_int "$used" && [ "$used" -ge "$n" ] && n=$((used + 1))
 done
+mkdir -p "$dir" 2>/dev/null
 # fab_create fails when another writer took the number first. It also fails when
 # the folder is not writable; then the file does not exist and the loop ends.
 until fab_create "$dir/questions/Q-$run-$n.json" "{\"v\":1,\"id\":\"Q-$run-$n\",$body}" 2>/dev/null; do

@@ -207,6 +207,20 @@ silent "${WORK}" env PATH="${WORK}/dd-bin:${PATH}" bash "${EMIT}" heartbeat run=
 [ "$(wc -l < "${R}/trunc/events.jsonl" | tr -d ' ')" = 2 ] || fail "dd may truncate the event file"
 echo "PASS: emit10 parallel writers"
 
+# --- emit10b: another writer creates each folder at the last moment ----------
+mkdir -p "${WORK}/mkdir-bin"
+cat > "${WORK}/mkdir-bin/mkdir" <<MK
+#!/usr/bin/env bash
+"$(command -v mkdir)" "\$@" 2>/dev/null
+exec "$(command -v mkdir)" "\$@"
+MK
+chmod +x "${WORK}/mkdir-bin/mkdir"
+silent "${WORK}" env PATH="${WORK}/mkdir-bin:${PATH}" FABRIIKA_DIR="${WORK}/race/.fabriika" bash "${EMIT}" heartbeat run=race
+[ -s "${WORK}/race/.fabriika/runs/race/events.jsonl" ] || fail "lost an event to a concurrent mkdir"
+[ "$(PATH="${WORK}/mkdir-bin:${PATH}" FABRIIKA_DIR="${WORK}/race2/.fabriika" bash "${ASK}" run=race question=Q assumption=A)" = Q-race-1 ] \
+  || fail "lost a question to a concurrent mkdir"
+echo "PASS: emit10b folder race"
+
 # --- emit11: no exec bit, and a missing library is silent --------------------
 mkdir -p "${WORK}/nox"
 cp "${EMIT}" "${WORK}/nox/"

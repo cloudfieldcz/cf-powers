@@ -45,8 +45,13 @@ fab_private() {
     && [ -z "$(find "$1" -prune \( -perm -020 -o -perm -002 \) -print 2>&1)" ]
 }
 
-# True when $1 is a real folder, or is absent and can be created.
-fab_plain_dir() { [ ! -L "$1" ] && { [ -d "$1" ] || [ ! -e "$1" ]; }; }
+# Make sure that $1, one level below an existing folder, is a real folder. Create
+# first and look afterwards: a test before the mkdir can see the folder absent
+# and then present, when another writer creates it. mkdir does not follow a link.
+fab_make_dir() {
+  mkdir "$1" 2>/dev/null
+  [ -d "$1" ] && [ ! -L "$1" ]
+}
 
 # True when git tracks nothing at or below $1. A clone can bring such files, and
 # they could steer the agent or send its writes elsewhere. Without an answer
@@ -174,10 +179,11 @@ fab_json() {
 
 # Create file $1 with content $2. Fail if it exists. The hard link makes the
 # file appear complete and makes two writers of one name exclude each other.
+# The parent of the file's folder must exist.
 fab_create() {
   local dir=${1%/*} tmp rc=0
   tmp="$dir/.tmp.$$.$RANDOM"
-  fab_plain_dir "$dir" && mkdir -p "$dir" && [ ! -e "$1" ] && [ ! -L "$1" ] || return 1
+  fab_make_dir "$dir" && [ ! -e "$1" ] && [ ! -L "$1" ] || return 1
   # noclobber opens with O_EXCL, so a planted link is not followed.
   (set -C; printf '%s\n' "$2" > "$tmp") || return 1
   ln "$tmp" "$1" || rc=1
