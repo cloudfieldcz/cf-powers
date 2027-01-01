@@ -7,6 +7,26 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Optional observer contract: with a `.fabriika/` folder or `FABRIIKA_DIR`, runs report
+  progress as plain files that a cockpit such as fabriika can read. Without it, the
+  scripts do nothing. `docs/fabriika-contract.md` and its schemas define the format.
+- `bin/emit-event` appends one event, `bin/ask-question` writes an owner question, and
+  `bin/read-inbox` prints and acknowledges answers and commands.
+- `asking-questions` gives every question one format: options with the recommendation
+  first, a working assumption, and blocking or not. A blocking question parks one unit,
+  not the run.
+
+### Changed
+- `task-start`, `task-done` and `review-package` emit step events. Their output and exit
+  codes are the same as before.
+- `orchestrator`, `subagent-driven-development`, `executing-plans`,
+  `dispatching-parallel-agents`, `analysis`, `writing-plans` and the merge train of
+  `finishing-a-development-branch` emit events when the contract folder exists.
+- The orchestrator reads answers and the commands `pause`, `resume`, `reorder` and
+  `prompt` between units, when idle and on resume. An inbox item never grants a
+  production or destructive step.
+
 ## [2.11.0] — 2026-12-15
 
 ### Added
