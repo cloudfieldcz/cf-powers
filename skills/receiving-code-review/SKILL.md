@@ -113,11 +113,14 @@ FOR multi-item feedback:
 ## Proportion
 
 ```
-Critical or Important: fix before the merge.
+Critical or Important (CRITICAL or HIGH of a security or performance
+       reviewer): fix before the merge, show with evidence that the finding
+       is wrong, or ask your human partner to accept it.
 Minor: record it in an issue or a ledger. It does not hold the merge
        and it does not start another review round.
 Re-review: it covers the fixes. A new issue in code that the fix did not
-       touch is recorded, unless it is Critical.
+       touch is recorded, unless it is Critical, or is an Important or
+       HIGH issue of security or data loss. Those block the merge.
 ```
 
 cf-powers:requesting-code-review has the rule that stops the loop.

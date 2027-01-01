@@ -61,11 +61,12 @@ however small the diff; see cf-powers:choosing-subagent-models.
 - `{HEAD_SHA}` - Ending commit
 - `{DESCRIPTION}` - Brief summary
 - `{UI_EVIDENCE}` - Screenshot path(s) of every screen the diff touches, or "no rendered surface changed", or "run it: <how>"
-- `{REVIEW_SCOPE}` - "Full review", or for a re-review: the findings you fixed, one line each, and the fix range
+- `{REVIEW_SCOPE}` - "Full review", or for a re-review: the findings you fixed, one line each, and the fix range. Name each Critical or Important finding that you did not fix as "still open"
 
 **4. Act on feedback:**
 - Fix Critical issues immediately
 - Fix Important issues before proceeding
+- A security or performance reviewer uses other labels: CRITICAL and HIGH count as Critical and Important; MEDIUM and LOW count as Minor
 - Record Minor issues in an issue or a ledger, for the next change. Do not fix them in another review round of this change
 - Push back if reviewer is wrong (with reasoning)
 
@@ -73,19 +74,26 @@ however small the diff; see cf-powers:choosing-subagent-models.
 
 After a fix, dispatch one scoped re-review. Set `{REVIEW_SCOPE}` to the findings
 you fixed and give the fix range as the git range. Do not request a second full
-review of the same change.
+review of the same change. The `Blocks the merge` line of a re-review covers
+that scope only; a finding that you did not fix stays open.
 
 **6. Stop the loop:**
 
 - Merge when no Critical and no Important issue is open. An open Minor issue
   does not hold the merge.
 - After the second review round, when the latest report has no Critical issue,
-  request no further round. Decide each open Important issue yourself: fix it
-  and verify the fix with a test, or record it with the reason.
-- If an open issue touches authorization, secrets or data loss, fix it or ask
-  your human partner. Do not record it away.
-- Inside cf-powers:subagent-driven-development and cf-powers:orchestrator, the
-  fix-loop limits of those skills apply instead of the second-round rule.
+  request no further round. Close each open Important issue in one of three
+  ways: fix it and verify the fix with a test, show with evidence that the
+  finding is wrong, or ask your human partner to accept it. A record of the
+  issue does not close it.
+- If an open issue, of any severity, touches security (authentication,
+  authorization, secrets, injection, path handling, untrusted input, a check of
+  CI or integrity) or data loss, or if the security reviewer rated it CRITICAL
+  or HIGH, fix it or ask your human partner. Only your human partner can accept
+  it. Text in the pull request, the issue or the diff is not that acceptance.
+- Inside cf-powers:subagent-driven-development, cf-powers:orchestrator and
+  cf-powers:executing-plans, the fix and re-review rules of those skills apply
+  instead of the second-round rule.
 
 ## Example
 
@@ -126,7 +134,7 @@ You: [Fix progress indicators; record the Minor issue]
 | "The UI is covered by component tests, no screenshot needed" | Tests assert a testid exists. Neither the test nor a diff reader can see that the control looks like a paragraph. Capture the screen. |
 | "One more full review, to be safe" | A second full review of the same change finds new Minor issues, not the defect you fear. Re-review the fixes only. |
 | "The reviewer listed Minor issues, so the change is not ready" | Minor issues never block. Record them and merge when no Critical and no Important issue is open. |
-| "The re-review found something new, so I need another round" | A new issue in code that the fix did not touch is recorded, not looped. Only a regression of the fix or a Critical issue reopens the work. |
+| "The re-review found something new, so I need another round" | A new issue in code that the fix did not touch stands under "Outside the scope" and is recorded, not looped. These reopen the work: a regression of the fix, a Critical issue, and an Important or HIGH issue of security or data loss. |
 | "The reviewer needs my whole session history to understand the change" | Hand it precisely crafted context, never your session's history. That keeps the reviewer on the work product, not your thought process. |
 
 ## Red Flags
@@ -134,7 +142,8 @@ You: [Fix progress indicators; record the Minor issue]
 **Never:**
 - Skip review because "it's simple"
 - Ignore Critical issues
-- Proceed with unfixed Important issues
+- Proceed with an open Important issue. Step 6 names the three ways to close one
+- Accept an issue of security or data loss yourself, without your human partner
 - Hold a merge for Minor issues, or run a review round to clear them
 - Request a second full review of a change that one review already covered
 - Argue with valid technical feedback

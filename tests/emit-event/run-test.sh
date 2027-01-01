@@ -736,10 +736,12 @@ long() { (cd "${WORK}" && env "$@" bash "${INBOX}" "run=${R128}" 2>&1) | sed -n 
 echo "PASS: role3 run slug of 128 characters"
 
 # --- role4: the check prints the role, and the run stays the last line ---------
-chk() { (cd "${WORK}" && env "$@" bash "${EMIT}" --check 2>&1) | tr '\n' '|'; }
+chk() { (cd "${WORK}" && env "$@" bash "${EMIT}" --check 2>/dev/null) | tr '\n' '|'; }
 [ "$(chk FABRIIKA_ROLE=validator FABRIIKA_RUN=m20)" = "fabriika: ${N}|role: validator|run: m20|" ] || fail "check with a role: $(chk FABRIIKA_ROLE=validator FABRIIKA_RUN=m20)"
 [ "$(chk FABRIIKA_ROLE=validator)" = "fabriika: ${N}|role: validator|" ] || fail "check with a role and no run: $(chk FABRIIKA_ROLE=validator)"
-[ "$(chk FABRIIKA_ROLE=Validator FABRIIKA_RUN=m20)" = "fabriika: ${N}|run: m20|" ] || fail "check prints an invalid role"
+[ "$(chk FABRIIKA_ROLE=Validator FABRIIKA_RUN=m20)" = "fabriika: ${N}|role: invalid|run: m20|" ] || fail "check hides an invalid role: $(chk FABRIIKA_ROLE=Validator FABRIIKA_RUN=m20)"
+err="$(cd "${WORK}" && FABRIIKA_ROLE=Validator bash "${EMIT}" --check 2>&1 >/dev/null)"
+[ "${err}" = "FABRIIKA_ROLE is not a role word" ] || fail "check gives no warning for an invalid role: ${err}"
 [ "$(chk FABRIIKA_ROLE= FABRIIKA_RUN=m20)" = "fabriika: ${N}|run: m20|" ] || fail "check prints an empty role"
 case "$(hook env FABRIIKA_RUN=r-7 FABRIIKA_ROLE=validator)" in *'run `r-7`'*) : ;; *) fail "hook loses the run when a role is set" ;; esac
 echo "PASS: role4 check prints the role"

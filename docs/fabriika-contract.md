@@ -55,7 +55,7 @@ An observer can keep more files in the folder. cf-powers ignores them.
 | Script | Purpose |
 |---|---|
 | `bin/emit-event TYPE key=value …` | Appends one event |
-| `bin/emit-event --check` | Prints `fabriika: <folder>` when the feature is on. A line `role: <role>` follows when `FABRIIKA_ROLE` holds a role word. The last line `run: <slug>` follows when `FABRIIKA_RUN` holds a valid run slug (rule 8). When a folder exists but is not safe, it gives the reason on stderr, and so does `read-inbox` |
+| `bin/emit-event --check` | Prints `fabriika: <folder>` when the feature is on. A line `role: <role>` follows when `FABRIIKA_ROLE` holds a role word, and `role: invalid` when it holds another value. The last line `run: <slug>` follows when `FABRIIKA_RUN` holds a valid run slug (rule 8). When a folder exists but is not safe, it gives the reason on stderr, and so does `read-inbox` |
 | `bin/read-inbox run=RUN` | Prints the answers and commands that have no ack |
 | `bin/read-inbox ack ID applied\|rejected [REASON]` | Writes the ack and its event |
 | `bin/ask-question run=RUN question=… assumption=… …` | Writes a question, prints its id |

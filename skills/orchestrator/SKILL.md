@@ -160,7 +160,9 @@ only coordinates.
    belongs to the orchestrator session. If the check prints `run: <slug>`, use
    that slug in every `run=`, and write the line
    `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=<role>` into the run ledger. Without a
-   `role:` line the role is `orchestrator`.
+   `role:` line the role is `orchestrator`. The line `role: invalid` means a
+   wrong value of `FABRIIKA_ROLE`: you are not the orchestrator of the run, and
+   you tell your human partner.
 
 ## Owner Questions and Rules
 
@@ -269,8 +271,8 @@ the fix diff only. Then emit `fix.round`.
 Minor = polish or style, deferred. Minor findings never enter the loop — record
 them as `Unit <N>: minor (deferred): <one-liner>` for the final review to
 triage. A confirmed wrong-behavior defect in touched code is fixed in its own
-commit on this branch, whatever its label. A unit merges when no Critical and no
-Important finding is open; a deferred minor never holds the merge.
+commit on this branch, whatever its label. A deferred minor never holds the merge
+of a unit.
 
 A finding that conflicts with what the job's definition mandates is your human
 partner's call. Add it to the batched owner questions (Owner Questions and
