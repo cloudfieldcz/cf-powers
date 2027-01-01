@@ -132,7 +132,8 @@ fab_dir() {
   fi
   if [ -e "$d" ] || [ -L "$d" ]; then
     [ ! -L "$d" ] || { FAB_WHY="$d is a symbolic link"; return 1; }
-    for sub in "$d" "$d/inbox" "$d/answers" "$d/questions" "$d/runs"; do
+    for sub in "$d" "$d/inbox" "$d/inbox/ack" "$d/answers" "$d/answers/ack" \
+      "$d/questions" "$d/runs"; do
       [ "$sub" = "$d" ] || [ -e "$sub" ] || [ -L "$sub" ] || continue
       fab_private "$sub" \
         || { FAB_WHY="$sub is not a folder that only its owner, you, can write (chmod go-w)"; return 1; }

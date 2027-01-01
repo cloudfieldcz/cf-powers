@@ -59,6 +59,7 @@ for arg in "$@"; do
       # A plan file name. It can start with a dot, which a run slug cannot.
       default_run=${value//[!A-Za-z0-9._-]/-}
       while [ "${default_run#.}" != "$default_run" ]; do default_run=${default_run#.}; done
+      default_run=${default_run:-default}
       ;;
     unit) unit=$value ;;
     session) session=$value ;;
