@@ -111,6 +111,12 @@ probe, use or obtain approval, report". A bounded task uses Phase 1's dialogue w
 codebase exploration and presents its short design in chat. It does not enter
 Phase 3; continue implementation only within the approval boundary above.
 
+**Events (optional):** on the architectural path, run `bash ../../bin/emit-event --check`
+before Phase 1. Only if it prints a folder, read
+[events](../using-superpowers/references/events.md) and emit `step.started`
+(`step=analysis`) now, one `review.verdict` (reviewer, verdict, critical, important,
+minor) per returned review in Phase 6, and `step.finished` (`step=analysis`, result) at Phase 8.
+
 ### Phase 1: Understanding the Idea
 
 **Goal:** Understand what we're building and why before writing anything.
@@ -145,6 +151,8 @@ Otherwise go to Phase 2.
 - Each question carries one decision. "One at a time" means one decision per question,
   not one tool call per turn.
 - Between questions, keep working on what the answers do not block.
+- cf-powers:asking-questions defines the parts of a question, and where it goes when
+  nobody can answer now. Approval gates in this skill never run on an assumption.
 
 **Exploring approaches:**
 
