@@ -126,6 +126,30 @@ silent "${WORK}" bash "${EMIT}" heartbeat "default_run=my plan"
 json_eq "${R}/my-plan/events.jsonl" 1 run '"my-plan"'
 echo "PASS: emit5 run and unit defaults"
 
+# --- emit5b: a starter sets the run slug --------------------------------------
+out="$(cd "${WORK}" && FABRIIKA_RUN=r-20270101-1 bash "${EMIT}" --check)"
+[ "${out}" = "fabriika: ${FABRIIKA_DIR}
+run: r-20270101-1" ] || fail "--check does not print the run of the starter: ${out}"
+out="$(cd "${WORK}" && FABRIIKA_RUN='bad slug$(x)' bash "${EMIT}" --check)"
+[ "${out}" = "fabriika: ${FABRIIKA_DIR}" ] || fail "--check prints an invalid run slug: ${out}"
+out="$(cd "${WORK}/plain" && env -u FABRIIKA_DIR FABRIIKA_RUN=r-1 bash "${EMIT}" --check 2>/dev/null)"
+[ -z "${out}" ] || fail "--check prints a run while events are off: ${out}"
+echo "PASS: emit5b run slug of a starter"
+
+# --- hook1: the session-start hook names the run of a starter ------------------
+HOOK="${REPO_ROOT}/hooks/session-start"
+hook() { ( cd "${WORK}" && env -u CURSOR_PLUGIN_ROOT -u COPILOT_CLI CLAUDE_PLUGIN_ROOT="${REPO_ROOT}" "$@" bash "${HOOK}" ); }
+base="$(hook env)"
+case "${base}" in *"observer started this session"*) fail "hook names a run without FABRIIKA_RUN" ;; esac
+got="$(hook env FABRIIKA_RUN=r-20270101-1)"
+case "${got}" in *'observer started this session as run `r-20270101-1`'*) : ;; *) fail "hook does not name the run" ;; esac
+[ "$(hook env FABRIIKA_RUN='x"; rm -rf /')" = "${base}" ] || fail "hook passes an invalid run slug"
+[ "$(hook env FABRIIKA_RUN="$(printf 'a%.0s' $(seq 1 65))")" = "${base}" ] || fail "hook passes a long run slug"
+if command -v python3 >/dev/null 2>&1; then
+  printf '%s' "${got}" | python3 -c 'import json,sys; json.load(sys.stdin)' || fail "hook output is not JSON"
+fi
+echo "PASS: hook1 run of a starter"
+
 # --- emit6: bad arguments write nothing and exit 0 ---------------------------
 before="$(find "${WORK}" -type f | sort)"
 silent "${WORK}" bash "${EMIT}"

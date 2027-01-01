@@ -155,7 +155,7 @@ only coordinates.
    Unless it prints `fabriika: <folder>`, skip every `emit` and inbox line
    below. Otherwise read [events](../using-superpowers/references/events.md),
    which has the arguments. Emit `run.started` and read the inbox. Do the same
-   on a resume.
+   on a resume. If the check prints `run: <slug>`, use that slug in every `run=`.
 
 ## Owner Questions and Rules
 

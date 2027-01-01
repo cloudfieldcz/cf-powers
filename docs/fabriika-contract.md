@@ -53,7 +53,7 @@ An observer can keep more files in the folder. cf-powers ignores them.
 | Script | Purpose |
 |---|---|
 | `bin/emit-event TYPE key=value …` | Appends one event |
-| `bin/emit-event --check` | Prints `fabriika: <folder>` when the feature is on. When a folder exists but is not safe, it gives the reason on stderr, and so does `read-inbox` |
+| `bin/emit-event --check` | Prints `fabriika: <folder>` when the feature is on. A second line `run: <slug>` follows when `FABRIIKA_RUN` holds a valid slug of at most 64 characters. When a folder exists but is not safe, it gives the reason on stderr, and so does `read-inbox` |
 | `bin/read-inbox run=RUN` | Prints the answers and commands that have no ack |
 | `bin/read-inbox ack ID applied\|rejected [REASON]` | Writes the ack and its event |
 | `bin/ask-question run=RUN question=… assumption=… …` | Writes a question, prints its id |
@@ -61,6 +61,15 @@ An observer can keep more files in the folder. cf-powers ignores them.
 The head of each script documents its arguments. `task-start`, `task-done` and
 `review-package` emit their own events. They read the run slug from `FABRIIKA_RUN` and
 the unit from `FABRIIKA_UNIT`. Without `FABRIIKA_RUN` they use the name of the plan file.
+
+### A run that a starter names
+
+A starter, such as the start form of fabriika, sets `FABRIIKA_RUN` in the environment of
+the session. Then every script uses that slug when the call has no `run=`, the check
+prints it, and the Claude session-start hook tells the session to use it. A session
+without an orchestrator then writes `run.started` and `run.finished` itself. Codex has no
+hook; there the session learns the slug from the check of the first skill that emits.
+The slug is `[A-Za-z0-9._-]`, at most 64 characters.
 
 ## Events
 
@@ -88,8 +97,8 @@ replaces invalid UTF-8 with U+FFFD.
 
 | Type | Written by | Payload in `data` |
 |---|---|---|
-| `run.started` | orchestrator | `job`, `branch`, `cap`, `units` (planned count), `resumed` (true after a resume). Repeated when the scope changes |
-| `run.handoff`, `run.finished` | orchestrator | `reason`, `complete`, `open` (unit counts) |
+| `run.started` | orchestrator, or the session of a named run | `job`, `branch`, `cap`, `units` (planned count), `resumed` (true after a resume). Repeated when the scope changes |
+| `run.handoff`, `run.finished` | orchestrator, or the session of a named run | `reason`, `complete`, `open` (unit counts) |
 | `unit.dispatched` | orchestrator | `model` |
 | `unit.returned` | orchestrator | `result`: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, `NEEDS_CONTEXT` |
 | `unit.complete` | orchestrator | `commits`, `pr`, `parked` |

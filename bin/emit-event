@@ -5,7 +5,8 @@
 # chain it to a command that matters.
 #
 # Usage: bash emit-event TYPE [key=value ...]
-#        bash emit-event --check     print "fabriika: <folder>" when events are on
+#        bash emit-event --check     print "fabriika: <folder>" when events are on,
+#                                    and "run: <slug>" when $FABRIIKA_RUN names the run
 #
 #   run=NAME          run slug; otherwise $FABRIIKA_RUN, otherwise "default"
 #   default_run=NAME  run slug to use when neither run= nor $FABRIIKA_RUN is set
@@ -23,6 +24,10 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
 if [ "${1:-}" = "--check" ]; then
   if fab_dir 2>/dev/null; then
     printf 'fabriika: %s\n' "$FAB_DIR" 2>/dev/null
+    # A starter such as fabriika sets the slug; the session must use it as run=.
+    if fab_valid_id "${FABRIIKA_RUN:-}" && [ "${#FABRIIKA_RUN}" -le 64 ]; then
+      printf 'run: %s\n' "$FABRIIKA_RUN" 2>/dev/null
+    fi
   elif [ -n "$FAB_WHY" ]; then
     printf 'events are off: %s\n' "$FAB_WHY" >&2
   fi

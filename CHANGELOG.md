@@ -7,6 +7,18 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.13.0] — 2027-01-01
+
+### Added
+- A starter such as fabriika can name a run: it sets `FABRIIKA_RUN` for the session.
+  `bin/emit-event --check` prints the slug as `run: <slug>`, and the Claude session-start
+  hook tells the session to use it. Without `FABRIIKA_RUN` nothing changes.
+- A named session without an orchestrator (one issue, a plan, an analysis) emits
+  `run.started` and `run.finished`, so an observer sees small runs too.
+
+### Changed
+- `orchestrator` uses the slug of the starter in its events when one is set.
+
 ## [2.12.0] — 2027-01-01
 
 ### Added
