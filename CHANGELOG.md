@@ -7,6 +7,8 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.12.0] — 2027-01-01
+
 ### Added
 - Optional observer contract: with a `.fabriika/` folder or `FABRIIKA_DIR`, runs report
   progress as plain files that a cockpit such as fabriika can read. Without it, the
