@@ -5,7 +5,7 @@ import subprocess
 
 SKILLS = ('analysis', 'systematic-debugging', 'test-driven-development',
           'writing-plans', 'executing-plans', 'requesting-code-review',
-          'dispatching-parallel-agents')
+          'dispatching-parallel-agents', 'asking-questions')
 
 
 def create(root, skill):
@@ -26,6 +26,9 @@ def create(root, skill):
         files['handler.py'] = 'def can_access(actor, tenant):\n    return True\n'
     elif skill == 'requesting-code-review':
         files['requirements.md'] = '# Contract\n\nis_valid_email checks a nonempty local part, an @, and a dot in the domain.\n'
+    elif skill == 'asking-questions':
+        files['docs/plans/tax-export.md'] = '# Tax export\n\nexport_rows(invoices) groups invoices by tax period and returns (period, total) rows.\nThe period rule is not decided: accounting uses either the payment date or the invoice date.\n'
+        files['tax_export.py'] = 'def period(invoice):\n    raise NotImplementedError("payment date or invoice date?")\n'
     elif skill == 'dispatching-parallel-agents':
         files['tests/__init__.py'] = ''
         for module, function, expression, expected in (

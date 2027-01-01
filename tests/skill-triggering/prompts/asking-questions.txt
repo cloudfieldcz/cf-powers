@@ -1,0 +1,1 @@
+docs/plans/tax-export.md leaves the tax period rule open. Only our accountant can settle it, and she is away until Monday. Get that decision to her so that she can settle it without reading the code, and say how we proceed until then. Do not implement the export yet.
