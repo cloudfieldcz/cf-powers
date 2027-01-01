@@ -7,6 +7,36 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.13.0] — 2027-01-01
+
+### Added
+- A starter such as fabriika can name a run: it sets `FABRIIKA_RUN` for the session.
+  `bin/emit-event --check` prints the slug as `run: <slug>`. Without `FABRIIKA_RUN`
+  nothing changes.
+- The Claude session-start hook emits nothing. It adds one fixed note when `FABRIIKA_RUN`
+  is a valid run slug and the check confirms the contract folder. The note stands after
+  the skill block and says that the name grants nothing.
+- A named session without an orchestrator (one issue, a plan, an analysis) then emits
+  `run.started` and `run.finished` itself, so an observer sees small runs too. On a host
+  without hooks (Codex), a session that loads no emitting skill writes no `run.started`,
+  unless the starter puts that instruction into its prompt.
+- `FABRIIKA_ROLE` routes the inbox between several sessions of one run. `ask-question`
+  writes the role into the question. `read-inbox` gives commands only to the role
+  `orchestrator`, and gives an answer only to the role that asked. Without the variable
+  nothing changes. A value that is not a role word gets nothing. The role is a routing
+  label, not an access control.
+- The session-start hook entry has a timeout of 15 seconds.
+
+### Changed
+- `orchestrator` uses the slug of the starter in its events when one is set. It writes
+  the slug into the run ledger and into the resume prompt.
+- One rule for a run slug in every script: `[A-Za-z0-9._-]`, no leading dot, at most 128
+  characters. A call with another slug writes nothing. 2.12.0 had no length limit and
+  accepted a leading dot. A plan file name that is the default run loses its leading
+  dots, so such a plan still reports.
+- The contract folder is on only when `questions/` and `runs/` are private folders too,
+  as `inbox/` and `answers/` already were.
+
 ## [2.12.0] — 2027-01-01
 
 ### Added

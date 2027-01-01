@@ -53,7 +53,7 @@ for arg in "$@"; do
   esac
 done
 
-fab_valid_id "$run" || refuse "bad run slug"
+fab_valid_run "$run" || refuse "bad run slug"
 [ -n "$question" ] && [ -n "$assumption" ] || refuse "question= and assumption= are required"
 case "$blocking" in true|false) ;; *) refuse "blocking= is true or false" ;; esac
 case "$kind" in ''|product|expert|technical) ;; *) refuse "kind= is product, expert or technical" ;; esac
@@ -79,6 +79,10 @@ fab_json "$assumption"
 body="$body,\"assumption\":$FAB_JSON,\"blocking\":$blocking"
 [ -z "$kind" ] || body="$body,\"kind\":\"$kind\""
 
+# read-inbox gives the answer only to a session of this role.
+fab_role || refuse "FABRIIKA_ROLE is not a role word"
+role=${FAB_ROLE:+\"role\":\"$FAB_ROLE\",}
+
 n=1
 for path in "$dir/questions/Q-$run-"*.json; do
   used=${path##*/Q-"$run"-}
@@ -88,7 +92,7 @@ done
 mkdir -p "$dir" 2>/dev/null
 # fab_create fails when another writer took the number first. It also fails when
 # the folder is not writable; then the file does not exist and the loop ends.
-until fab_create "$dir/questions/Q-$run-$n.json" "{\"v\":1,\"id\":\"Q-$run-$n\",$body}" 2>/dev/null; do
+until fab_create "$dir/questions/Q-$run-$n.json" "{\"v\":1,\"id\":\"Q-$run-$n\",$role$body}" 2>/dev/null; do
   [ -e "$dir/questions/Q-$run-$n.json" ] || [ -L "$dir/questions/Q-$run-$n.json" ] || exit 0
   n=$((n + 1))
 done

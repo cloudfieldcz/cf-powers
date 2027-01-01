@@ -19,6 +19,33 @@ fab_valid_id() {
   case "$1" in ''|.|..|*[!A-Za-z0-9._-]*) return 1 ;; esac
 }
 
+# A run slug names a folder and goes into prompts: no leading dot, at most 128
+# characters. hooks/session-start repeats this rule.
+fab_valid_run() {
+  case "$1" in .*) return 1 ;; esac
+  fab_valid_id "$1" && [ "${#1}" -le 128 ]
+}
+
+# Set FAB_ROLE to $FABRIIKA_ROLE. Unset or empty means no role. Fail when the
+# value is set but is not a role word: the caller then handles nothing, because
+# a wrong spelling must not give the view of a session without a role.
+fab_role() {
+  FAB_ROLE=${FABRIIKA_ROLE:-}
+  [ -z "$FAB_ROLE" ] || [[ "$FAB_ROLE" =~ ^[a-z][a-z0-9-]{0,31}$ ]]
+}
+
+# Print the role of the session that asked question file $1. ask-question writes
+# the role right after the id. A question without a role is of the orchestrator.
+fab_question_role() {
+  local head="" pattern='^\{"v":1,"id":"[A-Za-z0-9._-]+","role":"([a-z][a-z0-9-]*)"'
+  [ -f "$1" ] && [ ! -L "$1" ] && IFS= read -r -n 300 head < "$1"
+  if [[ "$head" =~ $pattern ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
+  else
+    echo orchestrator
+  fi
+}
+
 # True for a JSON integer that a double holds exactly.
 fab_is_int() {
   [ "${#1}" -le 16 ] && [[ "$1" =~ ^-?(0|[1-9][0-9]{0,14})$ ]]
@@ -105,7 +132,7 @@ fab_dir() {
   fi
   if [ -e "$d" ] || [ -L "$d" ]; then
     [ ! -L "$d" ] || { FAB_WHY="$d is a symbolic link"; return 1; }
-    for sub in "$d" "$d/inbox" "$d/answers"; do
+    for sub in "$d" "$d/inbox" "$d/answers" "$d/questions" "$d/runs"; do
       [ "$sub" = "$d" ] || [ -e "$sub" ] || [ -L "$sub" ] || continue
       fab_private "$sub" \
         || { FAB_WHY="$sub is not a folder that only its owner, you, can write (chmod go-w)"; return 1; }

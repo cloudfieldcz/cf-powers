@@ -5,7 +5,8 @@
 # chain it to a command that matters.
 #
 # Usage: bash emit-event TYPE [key=value ...]
-#        bash emit-event --check     print "fabriika: <folder>" when events are on
+#        bash emit-event --check     print "fabriika: <folder>" when events are on,
+#                                    and "run: <slug>" when $FABRIIKA_RUN names the run
 #
 #   run=NAME          run slug; otherwise $FABRIIKA_RUN, otherwise "default"
 #   default_run=NAME  run slug to use when neither run= nor $FABRIIKA_RUN is set
@@ -23,6 +24,10 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd) || exit 0
 if [ "${1:-}" = "--check" ]; then
   if fab_dir 2>/dev/null; then
     printf 'fabriika: %s\n' "$FAB_DIR" 2>/dev/null
+    # A starter such as fabriika sets the slug; the session must use it as run=.
+    if fab_valid_run "${FABRIIKA_RUN:-}"; then
+      printf 'run: %s\n' "$FABRIIKA_RUN" 2>/dev/null
+    fi
   elif [ -n "$FAB_WHY" ]; then
     printf 'events are off: %s\n' "$FAB_WHY" >&2
   fi
@@ -50,7 +55,11 @@ for arg in "$@"; do
   case "$key" in
     v|ts|type|data) ;;
     run) run=$value ;;
-    default_run) default_run=${value//[!A-Za-z0-9._-]/-} ;;
+    default_run)
+      # A plan file name. It can start with a dot, which a run slug cannot.
+      default_run=${value//[!A-Za-z0-9._-]/-}
+      while [ "${default_run#.}" != "$default_run" ]; do default_run=${default_run#.}; done
+      ;;
     unit) unit=$value ;;
     session) session=$value ;;
     milestone) milestone=$value ;;
@@ -74,7 +83,7 @@ for arg in "$@"; do
 done
 
 run=${run:-$default_run}
-fab_valid_id "$run" || exit 0
+fab_valid_run "$run" || exit 0
 
 line="{\"v\":1,\"ts\":\"$(fab_ts)\",\"run\":\"$run\",\"type\":\"$type\""
 for key in milestone epic unit agent parent session step; do
