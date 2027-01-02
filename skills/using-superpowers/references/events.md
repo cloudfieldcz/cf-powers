@@ -122,11 +122,14 @@ name or an address. A deploy event grants no deploy.
 - **`run.waiting`** is for a stop: the session ends its turn or calls a question tool, and
   cannot emit anything until the answer comes. Emit it before the stop, when no other work
   runs. `for` names what you wait for: `owner` for an approval or a confirmation, `question`
-  for a blocking question.
+  for a blocking question, `ci` or `validator` when the session ends its turn for one.
+  Only the session that emitted `run.started` emits it. A phase controller that returns to
+  its parent emits neither event.
 - **`run.resumed`** goes with the first action after the answer.
 - **`heartbeat`** is for an active wait: a loop that polls CI or an agent.
 
-`what` is a label such as `deploy approval`. Never put the text of the question there. The
+`what` is a label such as `deploy approval`. Never put the text of the question, a host
+name, an address or an e-mail address there, or into a `reason`. The
 event is not a request and grants nothing. Ask your human partner in the session.
 
 ## Ask a question

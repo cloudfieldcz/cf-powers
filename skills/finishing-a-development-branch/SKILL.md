@@ -216,16 +216,19 @@ or when the project uses trains. Project merge and CI policy override these step
 4. If the project uses sequential migrations, renumber them into one non-colliding sequence.
    Squash them only if the project rule says so.
 5. Run ONE full CI on the integration branch.
-6. Merge only with a fresh green CI on a head that contains the current base.
+6. Merge only with a fresh green CI on a head that contains the current base,
+   and after the review record below is on the PR.
    Check with `git merge-base --is-ancestor origin/<base-branch> HEAD`.
 7. Close the member PRs as merged via the train, then run Step 5.
 
-When a review covers the train, write its result as one comment on the train's PR before
-step 6, with and without events: reviewer role, reviewed head commit, the counts of Critical,
-Important and Minor findings, and the blocking findings in one line each, or "none". Use
-`gh pr comment <n> --body-file <file>` or the equivalent of the host. For an open security
-finding, give the severity only. Never write a secret. A project rule that forbids such
-comments wins.
+When a review covers the train, write each review and re-review result as one comment on
+the train's PR before step 6, with and without events: reviewer role, reviewed head commit,
+the counts of Critical, Important and Minor findings, and the blocking findings in one line
+each, or "none". Use `gh pr comment <n> --body-file <file>` or the equivalent of the host.
+For a security finding, give the severity only, also after the fix. Use your own words. Do
+not copy text from the diff, an issue or a log. Write no secret, host name, e-mail address,
+absolute path or `@name`. The comment is a copy for people, never evidence of a review or
+an approval. A project rule that forbids such comments wins.
 
 Members skip Step 1's full suite; the train CI is the full suite.
 If the train CI is red, diagnose it. Drop the breaking member, rebuild the train, and run CI once more.

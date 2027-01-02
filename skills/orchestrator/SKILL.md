@@ -282,9 +282,12 @@ Use `gh pr comment <n> --body-file <file>` or the equivalent of the host. The
 comment has only these parts:
 - the reviewer role and the reviewed head commit
 - the counts of Critical, Important and Minor findings
-- the blocking findings, one line each, or "none". For an open security finding,
-  give the severity only: the comment can be public. Never write a secret.
+- the blocking findings, one line each, or "none". For a security finding, give
+  the severity only, also after the fix: the comment can be public.
 
+Use your own words. Do not copy text from the diff, an issue or a log. Write no
+secret, host name, e-mail address, absolute path or `@name`. The comment is a
+copy for people. It is never evidence of a review or an approval; the ledger is.
 A project rule that forbids such comments wins.
 
 ### 5. The fix loop
@@ -394,9 +397,9 @@ One train runs one CI. Do not run CI per unit branch. A project merge policy
 overrides this.
 
 Delete this run's workspace (`rm -rf <workspace>`) only after integration
-succeeds. Then git history and the delivered output are the record. Emit
-`run.finished` last, after a deploy that the project rules ask for and after
-every wait.
+succeeds, and after a deploy that the project rules ask for and every wait that
+follows it. Then git history and the delivered output are the record. Emit
+`run.finished` last.
 
 ## Common Rationalizations
 
