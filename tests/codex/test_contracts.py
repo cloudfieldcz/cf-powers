@@ -37,7 +37,7 @@ class PluginContracts(unittest.TestCase):
             self.assertTrue((plugin / f'skills/using-superpowers/references/{ref}.md').is_file())
 
 class EventContract(unittest.TestCase):
-    TYPE = re.compile(r'`((?:run|unit|agent|step|review|fix|train|question|answer|command)\.[a-z_]+)`')
+    TYPE = re.compile(r'`((?:run|unit|agent|step|review|fix|train|deploy|question|answer|command)\.[a-z_]+)`')
 
     def test_schemas_parse(self):
         names = {p.stem for p in (ROOT / 'docs/fabriika-contract/schemas').glob('*.json')
@@ -50,6 +50,19 @@ class EventContract(unittest.TestCase):
         self.assertLessEqual(set(self.TYPE.findall(reference)), contract)
         for path in (ROOT / 'skills').glob('*/SKILL.md'):
             self.assertLessEqual(set(self.TYPE.findall(path.read_text())), contract, path)
+
+    def test_run_end_events_have_an_emitter_and_docs(self):
+        types = {'deploy.started', 'deploy.finished', 'run.waiting', 'run.resumed'}
+        for doc in ['docs/fabriika-contract.md', 'skills/using-superpowers/references/events.md']:
+            self.assertLessEqual(types, set(self.TYPE.findall((ROOT / doc).read_text())), doc)
+        emitters = {
+            'orchestrator': {'review.verdict', 'run.waiting', 'run.resumed'},
+            'finishing-a-development-branch': {'review.verdict', 'deploy.started', 'deploy.finished'},
+        }
+        for skill, emitted in emitters.items():
+            text = (ROOT / f'skills/{skill}/SKILL.md').read_text()
+            self.assertLessEqual(emitted, set(self.TYPE.findall(text)), skill)
+            self.assertIn('gh pr comment', text, skill)
 
     def test_skills_that_emit_gate_on_the_check(self):
         for path in (ROOT / 'skills').glob('*/SKILL.md'):

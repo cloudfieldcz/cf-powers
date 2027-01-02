@@ -7,6 +7,28 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.15.0] — 2027-01-02
+
+### Added
+- The result of each review goes on the pull request. `orchestrator` and the merge train of
+  `finishing-a-development-branch` write one comment per review before the merge: reviewer
+  role, reviewed head commit, the three counts and the blocking findings, or "none". An open
+  security finding appears with its severity only. This holds with and without an observer.
+  A project rule that forbids such comments wins.
+- New event types `deploy.started` and `deploy.finished`, one pair per attempt, for a deploy
+  that the project rules ask for after a merge.
+- New event types `run.waiting` and `run.resumed`. An observer can now tell a run that waits
+  for a person from a silent run. `heartbeat` stays the sign of an active wait, such as
+  polling CI. `run.waiting` is a status: it requests nothing and grants nothing.
+
+### Changed
+- `review.verdict` is emitted when the review returns, before the merge command of the unit
+  or train. The final review of a train has its own verdict, with `step=review` and
+  `train=<name>`.
+- `orchestrator` emits `run.finished` last, after a deploy and after every wait.
+
+The new event types are additive. The contract version `v` stays 1.
+
 ## [2.14.0] — 2027-01-02
 
 ### Added

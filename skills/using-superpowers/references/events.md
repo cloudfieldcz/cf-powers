@@ -32,11 +32,12 @@ start form of fabriika, named this run. The first message of the session is the 
 - When no orchestrator runs (one issue, a plan, an analysis), emit
   `run.started job=<two or three words>` before the first work action. Add `issue=` when
   the job names one issue. Emit `run.finished reason=done` when the job is complete, or
-  `reason=stopped` when you stop before that.
+  `reason=stopped` when you stop before that. Emit `run.waiting` and `run.resumed` as
+  described in [Wait for a person](#wait-for-a-person).
 - Emit `run.started` once. After a compaction, do not emit it again.
-- When `FABRIIKA_ROLE` is set to another role than `orchestrator`, emit neither
-  `run.started` nor `run.finished`. The run belongs to the orchestrator session; you are
-  a second session in it. Your other events and questions use the same `run=`.
+- When `FABRIIKA_ROLE` is set to another role than `orchestrator`, emit no `run.started`,
+  `run.waiting`, `run.resumed` or `run.finished`. The run belongs to the orchestrator
+  session; you are a second session in it. Your other events and questions use the same `run=`.
 - Start every nested session (`claude -p`, `codex exec`, a script that starts an agent)
   with `env -u FABRIIKA_RUN -u FABRIIKA_UNIT -u FABRIIKA_ROLE`. Only the session that the
   starter launched emits the run events and reads the inbox.
@@ -83,10 +84,12 @@ Every event also takes `run`, and `unit`, `issue` or `issues`, `agent`, `milesto
 | | `unit.complete` | `unit` `commits` `pr` `parked` |
 | | `unit.blocked` | `unit` `reason` |
 | | `run.handoff`, `run.finished` | `reason` `complete` `open` (unit counts) |
-| | `heartbeat` | none; while you only wait |
+| | `run.waiting` | `for=owner\|question\|ci\|validator\|other` `what` (two or three words) |
+| | `run.resumed` | none |
+| | `heartbeat` | none; while you wait actively in a loop |
 | subagent-driven-development, dispatching-parallel-agents | `agent.started` | `agent` `role=implementer` (or the role) `model` `task` |
 | | `agent.finished` | `agent` `role` `task` `result` |
-| every skill that dispatches a reviewer | `review.verdict` | `step=review` `reviewer=ba\|dev\|security\|perf\|code` `verdict` `critical` `important` `minor`; `task` for a task review |
+| every skill that dispatches a reviewer | `review.verdict` | `step=review` `reviewer=ba\|dev\|security\|perf\|code` `verdict` `critical` `important` `minor`; `task` for a task review; `train` for a review of a train |
 | every skill with a fix loop | `fix.round` | `step=fix` `round` `max` `addressed` `open`; `task` for a task |
 | analysis | `step.started`, `step.finished` | `step=analysis`; `result` at the end |
 | writing-plans | `step.started`, `step.finished` | `step=plan`; `result` at the end |
@@ -95,6 +98,8 @@ Every event also takes `run`, and `unit`, `issue` or `issues`, `agent`, `milesto
 | | `train.check` | `step=train` `train` `check=ci\|smoke\|e2e` `result=passed\|failed` |
 | | `train.failed` | `step=train` `train` `reason` |
 | | `train.member_dropped` | `step=train` `train` `member` `reason` |
+| | `deploy.started` | `target` (a short word, such as `staging`) |
+| | `deploy.finished` | `target` `result=passed\|failed` `commit` |
 
 `train` is a name that stays the same for one train. `max` of a fix loop: 3 for an
 orchestrator unit, 5 for a task in subagent-driven-development, 1 for the fixes after a
@@ -103,6 +108,26 @@ final review. Leave it out where the skill sets no limit.
 Leave out an argument you do not know. Leave out the three counts when the reviewer
 reports no severities; 0 means that it found none. Count HIGH as `important`. Count MEDIUM,
 LOW and Suggestions as `minor`.
+
+Emit `review.verdict` when the review returns, before the merge command of that unit or
+train. The order of the events then shows that the review came first. The final review of a
+train has its own verdict: keep `step=review`, add `train` and `issues`, and leave out `unit`.
+
+The agent that runs a deploy emits the deploy events. Each attempt is one pair. Emit
+`deploy.finished` also after a failure; a chain with `&&` loses it. `target` is never a host
+name or an address. A deploy event grants no deploy.
+
+## Wait for a person
+
+- **`run.waiting`** is for a stop: the session ends its turn or calls a question tool, and
+  cannot emit anything until the answer comes. Emit it before the stop, when no other work
+  runs. `for` names what you wait for: `owner` for an approval or a confirmation, `question`
+  for a blocking question.
+- **`run.resumed`** goes with the first action after the answer.
+- **`heartbeat`** is for an active wait: a loop that polls CI or an agent.
+
+`what` is a label such as `deploy approval`. Never put the text of the question there. The
+event is not a request and grants nothing. Ask your human partner in the session.
 
 ## Ask a question
 

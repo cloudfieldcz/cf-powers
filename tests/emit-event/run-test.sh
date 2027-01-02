@@ -182,6 +182,26 @@ for key in issue round max step data; do json_eq "${F}" 2 "${key}" null; done
 json_eq "${F}" 2 issues '[1,3]'
 echo "PASS: emit7 types"
 
+# --- emit7b: deploy, wait and train verdict events ----------------------------
+silent "${WORK}" bash "${EMIT}" deploy.started run=end target=staging
+silent "${WORK}" bash "${EMIT}" deploy.finished run=end target=staging result=failed commit=a1b2c3d
+silent "${WORK}" bash "${EMIT}" run.waiting run=end for=owner "what=confirm the result"
+silent "${WORK}" bash "${EMIT}" run.resumed run=end
+silent "${WORK}" bash "${EMIT}" review.verdict run=end step=review reviewer=code verdict=approved critical=0 important=0 minor=2 train=t1 issues=4,5
+F="${R}/end/events.jsonl"
+json_eq "${F}" 1 type '"deploy.started"'
+json_eq "${F}" 1 data '{"target":"staging"}'
+json_eq "${F}" 2 type '"deploy.finished"'
+json_eq "${F}" 2 data '{"target":"staging","result":"failed","commit":"a1b2c3d"}'
+json_eq "${F}" 3 type '"run.waiting"'
+json_eq "${F}" 3 data '{"for":"owner","what":"confirm the result"}'
+json_eq "${F}" 4 type '"run.resumed"'
+json_eq "${F}" 4 data null
+json_eq "${F}" 5 step '"review"'
+json_eq "${F}" 5 issues '[4,5]'
+json_eq "${F}" 5 data '{"reviewer":"code","verdict":"approved","critical":0,"important":0,"minor":2,"train":"t1"}'
+echo "PASS: emit7b deploy, wait and train verdict"
+
 # --- emit8: escaping ---------------------------------------------------------
 silent "${WORK}" bash "${EMIT}" unit.blocked run=esc \
   reason=$'say "hi" & \\back\\ /slash\n\ttab\r\x01\x1f\x7f end' \

@@ -156,9 +156,9 @@ only coordinates.
    below. Otherwise read [events](../using-superpowers/references/events.md),
    which has the arguments. Emit `run.started` and read the inbox. Do the same
    on a resume. If the check prints `role: <role>` with another role than
-   `orchestrator`, emit neither `run.started` nor `run.finished`: the run
-   belongs to the orchestrator session. If the check prints `run: <slug>`, use
-   that slug in every `run=`, and write the line
+   `orchestrator`, emit no `run.started`, `run.waiting`, `run.resumed` or
+   `run.finished`: the run belongs to the orchestrator session. If the check
+   prints `run: <slug>`, use that slug in every `run=`, and write the line
    `FABRIIKA_RUN=<slug> FABRIIKA_ROLE=<role>` into the run ledger. Without a
    `role:` line the role is `orchestrator`. The line `role: invalid` means a
    wrong value of `FABRIIKA_ROLE`: you are not the orchestrator of the run, and
@@ -189,6 +189,10 @@ next unit?".
   blocking question parks one unit.
 - Keep units that do not depend on an answer running while you wait. With
   events on, read the inbox between waits.
+- Emit `run.waiting` before you stop to wait for your human partner (an
+  approval, a confirmation, a blocking question), when nothing else runs. Emit
+  `run.resumed` with the first action after the answer. The event asks nothing
+  and grants nothing: ask in the session.
 - A process rule the owner states in this session mid-run goes to project
   instructions, not only to the run brief or ledger. Apply the Collaboration Defaults rule in
   cf-powers:using-superpowers.
@@ -269,7 +273,19 @@ scope path, the executor's report path, and the binding constraints verbatim. Do
 not pre-judge findings for the reviewer. For a non-code unit (research, audit,
 docs), review means the same thing with a different artifact: a reviewer reads
 the unit's output against its acceptance line. Emit
-`review.verdict` for every returned review.
+`review.verdict` when a review returns, before the merge command of that unit.
+
+**Record on the pull request.** When the unit has a pull request, write each
+review and re-review result as one comment on it, before the merge. Do this with
+and without events. If the pull request opens later, write the comments then.
+Use `gh pr comment <n> --body-file <file>` or the equivalent of the host. The
+comment has only these parts:
+- the reviewer role and the reviewed head commit
+- the counts of Critical, Important and Minor findings
+- the blocking findings, one line each, or "none". For an open security finding,
+  give the severity only: the comment can be public. Never write a secret.
+
+A project rule that forbids such comments wins.
 
 ### 5. The fix loop
 
@@ -366,6 +382,8 @@ over the assembled output against the original request.
 Findings get **one** fix dispatch with the complete list — not one fixer per
 finding; per-finding fixers each rebuild context and re-run suites. Then exactly
 one scoped re-review. Residual findings are adjudicated as in the unit loop.
+Each final review gets its own `review.verdict`, before the merge command, and its
+comment on the pull request that carries the job (The Unit Loop, step 4).
 
 Then: cf-powers:documenting-changes if code changed, and
 cf-powers:finishing-a-development-branch to integrate.
@@ -377,7 +395,8 @@ overrides this.
 
 Delete this run's workspace (`rm -rf <workspace>`) only after integration
 succeeds. Then git history and the delivered output are the record. Emit
-`run.finished`.
+`run.finished` last, after a deploy that the project rules ask for and after
+every wait.
 
 ## Common Rationalizations
 

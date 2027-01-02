@@ -82,9 +82,10 @@ no `run.started`, unless the starter puts that instruction into its prompt.
 
 Only a session that the starter launched writes the run events and reads the inbox. With
 several sessions in one run, only the session with the role `orchestrator`, or the one
-session without a role, writes `run.started` and `run.finished`. A session starts every
-nested session with `env -u FABRIIKA_RUN -u FABRIIKA_UNIT -u FABRIIKA_ROLE`, so a nested
-session does not count as a started run.
+session without a role, writes `run.started`, `run.waiting`, `run.resumed` and
+`run.finished`. A session starts every nested session with
+`env -u FABRIIKA_RUN -u FABRIIKA_UNIT -u FABRIIKA_ROLE`, so a nested session does not
+count as a started run.
 
 ### Several sessions of one run
 
@@ -136,19 +137,23 @@ replaces invalid UTF-8 with U+FFFD.
 |---|---|---|
 | `run.started` | orchestrator, or the session of a named run | `job`, `branch`, `cap`, `units` (planned count), `resumed` (true after a resume). Repeated when the scope changes |
 | `run.handoff`, `run.finished` | orchestrator, or the session of a named run | `reason`, `complete`, `open` (unit counts) |
+| `run.waiting` | orchestrator, or the session of a named run | `for` (`owner`, `question`, `ci`, `validator`, `other`), `what` (two or three words, never the text of a question) |
+| `run.resumed` | same | none |
 | `unit.dispatched` | orchestrator | `model` |
 | `unit.returned` | orchestrator | `result`: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, `NEEDS_CONTEXT` |
 | `unit.complete` | orchestrator | `commits`, `pr`, `parked` |
 | `unit.blocked` | orchestrator | `reason` |
 | `agent.started`, `agent.finished` | the dispatching agent | `role`, `model`, `task`, `result` |
 | `step.started`, `step.finished` | the agent or script that owns the step | `task`, `result`, `commits`, `count`, `exit` |
-| `review.verdict` | the agent that called the reviewer | `reviewer` (`ba`, `dev`, `security`, `perf`, `code`), `verdict`, `critical`, `important`, `minor`, `task` |
+| `review.verdict` | the agent that called the reviewer | `reviewer` (`ba`, `dev`, `security`, `perf`, `code`), `verdict`, `critical`, `important`, `minor`, `task`, `train` (for a review of a train) |
 | `fix.round` | the agent that runs the fix loop | `addressed`, `open`, `task` |
 | `train.started` | the agent that runs the train | `train`, `branch` |
 | `train.pr_opened` | same | `train`, `pr` |
 | `train.check` | same | `train`, `check` (`ci`, `smoke`, `e2e`), `result` |
 | `train.failed`, `train.member_dropped` | same | `train`, `reason`, `member` |
 | `train.merged` | same | `train`, `pr` |
+| `deploy.started` | the agent that runs the deploy | `target` (a short word such as the environment name, never a host name or an address) |
+| `deploy.finished` | same | `target`, `result` (`passed`, `failed`), `commit` |
 | `question.asked` | `ask-question` | `id`, `blocking` |
 | `answer.applied`, `answer.rejected` | `read-inbox ack` | `id`, `reason` |
 | `command.applied`, `command.rejected` | `read-inbox ack` | `id`, `reason` |
@@ -161,6 +166,14 @@ Notes for a reader:
 - A verdict without `critical`, `important` and `minor` comes from a reviewer that
   reports no severities. It does not mean zero findings.
 - The issue numbers of a train are in the envelope field `issues`.
+- A writer emits `review.verdict` before the merge of the unit or train. The verdict of a
+  train review has `step` = `review` and the train name in `data.train`.
+- Each deploy attempt is one pair of `deploy.started` and `deploy.finished`.
+- After `run.waiting`, silence is normal: the session has stopped and cannot write.
+  `run.resumed` ends the wait. So does `run.handoff`, `run.finished` or a new `run.started`.
+  `heartbeat` means that the session waits actively, for example for CI.
+- `run.waiting` is a status, not a request for approval. An observer cannot grant anything
+  through it.
 
 These types are reserved. cf-powers does not write them yet: `phase.started`,
 `phase.finished`, `state.changed` (`from`, `to`), `gate.started`, `gate.finished`,
