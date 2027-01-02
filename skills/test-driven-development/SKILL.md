@@ -109,6 +109,9 @@ Vague name, tests mock not code
 - One behavior
 - Clear name
 - Real code (no mocks unless unavoidable)
+- Finite: a stream, a generator or a loop in the test ends by itself after a fixed count,
+  also when the code under test is missing or wrong. A RED test fails by an assertion, not
+  by a timeout or by memory
 
 ### Verify RED - Watch It Fail
 

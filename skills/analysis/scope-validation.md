@@ -61,7 +61,8 @@ In a session that an observer started, split them:
   `blocking=true` (cf-powers:asking-questions).
 - The brief approval is an approval. Ask for it in the text of the session and emit
   `run.waiting for=owner`, never with `ask-question`. An answer file never approves the
-  brief.
+  brief. Ask after the answers are in the brief; a later answer that changes the brief
+  needs a new approval.
 
 Do not start Phase 2, cf-powers:writing-plans, or cf-powers:orchestrator
 before the owner answers and approves the brief. That answer is the spec. The source document is not.

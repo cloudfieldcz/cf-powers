@@ -27,6 +27,12 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Without an observer nothing changes. The contract version `v` stays 1.
 
+### Added
+- `test-driven-development`: a test is finite. A stream, a generator or a loop in a test
+  ends by itself after a fixed count, also when the code under test is missing. A RED test
+  fails by an assertion, not by a timeout or by memory. A RED test with an endless stream
+  took all memory of a host and ended a run.
+
 ## [2.15.0] — 2027-01-02
 
 ### Added

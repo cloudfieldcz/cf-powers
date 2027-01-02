@@ -52,8 +52,8 @@ not present in the session, until they write there that they answer there. Then:
 - Write each question with `bash ../../bin/ask-question`
   ([events](../using-superpowers/references/events.md)), one decision per record. Do not
   use the interactive question tool: nobody sees its prompt, and the run stops.
-- `blocking=false`: continue on the assumption. Read the inbox at each task or phase
-  boundary, before you ask for an approval, and before you finish.
+- `blocking=false`: continue on the assumption. If you coordinate the run, read the inbox
+  at each task or phase boundary, before you ask for an approval, and before you finish.
 - `blocking=true`: park the unit and continue other work. When nothing else can run, emit
   `run.waiting for=question what=<label>` and end the turn.
 - An approval never goes to the queue. Ask for it in the text of the session. When nothing
