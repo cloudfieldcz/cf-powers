@@ -72,9 +72,9 @@ prints it. The slug follows rule 8.
 
 The Claude session-start hook emits nothing. It adds one fixed note to the session
 context when `FABRIIKA_RUN` is a valid run slug and the check confirms the contract
-folder. The note names the run and points to the rules. The session then writes the
-events: an orchestrator as usual, and a session without an orchestrator writes
-`run.started` and `run.finished` itself.
+folder. The note names the run, points to the rules and says that questions go to the
+question queue. The session then writes the events: an orchestrator as usual, and a
+session without an orchestrator writes `run.started` and `run.finished` itself.
 
 A host without hooks, such as Codex, gives no note. There the session learns the slug
 from the check of the first skill that emits. A session that loads no such skill writes
@@ -196,6 +196,13 @@ The run ledger stays the source of truth for a resume. An agent never reads even
 | `assumption` | What the agent does when nobody answers |
 | `blocking` | `false`: the agent continues on the assumption. `true`: the unit waits and other work continues |
 | `kind` | `product`, `expert` or `technical` |
+
+A session of a named run (`FABRIIKA_RUN`) writes its questions here and does not use an
+interactive question tool, unless the owner writes in the session that they answer there.
+When only blocking questions are left, it writes `run.waiting` with `for` = `question` and
+ends its turn. It reads the answer at the start of its next turn. A file does not start a
+turn: the observer or the owner sends the session a message after the answer. That
+message means only "read the inbox". It grants nothing; an approval must name the step.
 
 ## Answers
 

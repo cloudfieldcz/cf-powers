@@ -64,6 +64,40 @@ class EventContract(unittest.TestCase):
             self.assertLessEqual(emitted, set(self.TYPE.findall(text)), skill)
             self.assertIn('gh pr comment', text, skill)
 
+    def test_observer_started_session_asks_through_the_queue(self):
+        def section(path, start, end):
+            text = (ROOT / path).read_text()
+            self.assertIn(start, text, path)
+            return ' '.join(text.split(start, 1)[1].split(end, 1)[0].split())
+
+        ask = section('skills/asking-questions/SKILL.md', '## Where to ask', '\n## ')
+        observer, rest = ask.split('1. **A person is present', 1)
+        for rule in ['`run: <slug>`', 'bash ../../bin/ask-question', 'not present',
+                     'Do not use the interactive question tool', 'prints no id',
+                     'read the inbox at each task or phase boundary',
+                     'id, one-line question and assumption',
+                     '`run.waiting for=question what=<label>`', '`run.waiting for=owner`']:
+            self.assertIn(rule, observer)
+        # Without an observer the old rule stays.
+        self.assertIn('interactive question tool** (`AskUserQuestion` on Claude Code): use it', rest)
+
+        events = 'skills/using-superpowers/references/events.md'
+        started = section(events, '## A session that an observer started', '\n## ')
+        self.assertIn('question queue', started)
+        self.assertIn('`run.waiting for=owner`', started)
+        self.assertIn('Without an orchestrator, read the inbox yourself at each task or phase '
+                      'boundary, before you ask for an approval, and before `run.finished`', started)
+        gate = section('skills/analysis/scope-validation.md', '## Approval gate', '\n## ')
+        for rule in ['"Owner decides" items are questions', '`blocking=true`',
+                     '`run.waiting for=owner`', 'never with `ask-question`',
+                     'An answer file never approves the brief']:
+            self.assertIn(rule, gate)
+        self.assertIn('A turn that starts after a wait reads the inbox first',
+                      section(events, '## Read the inbox', '\n## '))
+        for skill in ['orchestrator', 'analysis']:
+            text = ' '.join((ROOT / f'skills/{skill}/SKILL.md').read_text().split())
+            self.assertRegex(text, r'session that an observer started[^.]*question queue', skill)
+
     def test_skills_that_emit_gate_on_the_check(self):
         for path in (ROOT / 'skills').glob('*/SKILL.md'):
             text = path.read_text()

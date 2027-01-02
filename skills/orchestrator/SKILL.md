@@ -183,7 +183,9 @@ Run autonomously between units. Never ask "continue?" or "should I take the
 next unit?".
 
 - Collect open owner questions as they appear. Ask them in one batch with the
-  host's interactive question tool (`AskUserQuestion` on Claude Code).
+  host's interactive question tool (`AskUserQuestion` on Claude Code). In a
+  session that an observer started (the check prints `run: <slug>`), write each
+  one to the question queue as it appears, and do not use that tool.
 - Put your recommendation as the first option of each question.
 - cf-powers:asking-questions defines the format, the assumption, and how a
   blocking question parks one unit.
@@ -192,7 +194,8 @@ next unit?".
 - Emit `run.waiting` before you stop to wait for your human partner (an
   approval, a confirmation, a blocking question), when nothing else runs. Emit
   `run.resumed` with the first action after the answer. The event asks nothing
-  and grants nothing: ask in the session.
+  and grants nothing. Ask for an approval in the session; ask a question per
+  cf-powers:asking-questions.
 - A process rule the owner states in this session mid-run goes to project
   instructions, not only to the run brief or ledger. Apply the Collaboration Defaults rule in
   cf-powers:using-superpowers.
@@ -419,7 +422,7 @@ follows it. Then git history and the delivered output are the record. Emit
 | "Nothing new, still waiting on background work" | That reply proves nothing. Send the unit table with the age of the last commit or output. |
 | "More parallel agents finish sooner" | The project cap is binding. A merge train and helpers count toward it. |
 | "Each unit branch needs its own CI run" | One merge train, one CI. Per-branch CI multiplies cost and proves less. |
-| "I'll quickly ask whether to go on" | They asked for the job. Batch real questions in one interactive prompt and keep going. |
+| "I'll quickly ask whether to go on" | They asked for the job. Batch real questions, ask them per cf-powers:asking-questions, and keep going. |
 
 ## Example: a plan index
 
