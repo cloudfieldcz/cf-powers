@@ -183,7 +183,9 @@ Run autonomously between units. Never ask "continue?" or "should I take the
 next unit?".
 
 - Collect open owner questions as they appear. Ask them in one batch with the
-  host's interactive question tool (`AskUserQuestion` on Claude Code).
+  host's interactive question tool (`AskUserQuestion` on Claude Code). In a
+  session that an observer started (the check prints `run: <slug>`), write each
+  one to the question queue as it appears, and do not use that tool.
 - Put your recommendation as the first option of each question.
 - cf-powers:asking-questions defines the format, the assumption, and how a
   blocking question parks one unit.

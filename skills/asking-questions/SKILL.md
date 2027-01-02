@@ -45,6 +45,23 @@ Every question has these parts, one decision per question:
 
 ## Where to ask
 
+**First check who started the session.** When `bash ../../bin/emit-event --check` prints
+`run: <slug>`, an observer started it. Your human partner watches the observer and is
+not present in the session, until they write there that they answer there. Then:
+
+- Write each question with `bash ../../bin/ask-question`
+  ([events](../using-superpowers/references/events.md)), one decision per record. Do not
+  use the interactive question tool: nobody sees its prompt, and the run stops.
+- `blocking=false`: continue on the assumption. `blocking=true`: park the unit and continue
+  other work. When nothing else can run, emit `run.waiting for=question what=<label>` and
+  end the turn with the list of open question ids.
+- An approval never goes to the queue. Ask for it in the text of the session. When nothing
+  else can run, emit `run.waiting for=owner` and end the turn.
+- Only the session that emitted `run.started` emits `run.waiting`.
+- When `ask-question` prints no id, nothing was written. Use the two cases below.
+
+In every other session, and when `ask-question` printed no id:
+
 1. **A person is present in the session and the host has an interactive question tool**
    (`AskUserQuestion` on Claude Code): use it. Batch independent questions into one call.
    Ask alone a question that changes the next one. The call waits for the person, so never
@@ -77,4 +94,5 @@ A leaf subagent does not ask the owner. It returns the question to its dispatche
 |---|---|
 | "How should I handle dates?" | Offer options and a recommendation |
 | Waiting idle on a non-blocking question | Work on the assumption |
+| An interactive prompt in a session that an observer started | `ask-question` |
 | "Nobody answered, so I may merge" | An approval gate has no assumption |

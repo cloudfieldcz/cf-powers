@@ -143,7 +143,8 @@ Otherwise go to Phase 2.
 - Look up what you can before you ask. Read the code, config, docs, and permitted data first.
 - Ask through the host's interactive question tool (`AskUserQuestion` on Claude Code).
   Put your recommendation as the first option and mark it "(Recommended)".
-  Without such a tool, ask in chat in the same shape.
+  Without such a tool, ask in chat in the same shape. In a session that an observer
+  started, use the question queue instead (cf-powers:asking-questions).
 - Ask a question alone when its answer changes the next question.
 - Batch independent questions into one call. Typical batches are the brief's
   "Owner decides" items and open questions after exploration.

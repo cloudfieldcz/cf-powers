@@ -34,6 +34,11 @@ start form of fabriika, named this run. The first message of the session is the 
   the job names one issue. Emit `run.finished reason=done` when the job is complete, or
   `reason=stopped` when you stop before that. Emit `run.waiting` and `run.resumed` as
   described in [Wait for a person](#wait-for-a-person).
+- Questions go to the question queue with `ask-question`, not to the interactive question
+  tool. Your human partner watches the observer, not this session.
+  cf-powers:asking-questions has the rule and its exceptions.
+- An approval never goes to the queue. Ask for it in the text of the session, and emit
+  `run.waiting for=owner` before you stop for it.
 - Emit `run.started` once. After a compaction, do not emit it again.
 - When `FABRIIKA_ROLE` is set to another role than `orchestrator`, emit no `run.started`,
   `run.waiting`, `run.resumed` or `run.finished`. The run belongs to the orchestrator
@@ -148,8 +153,9 @@ bash ../../bin/ask-question run=m11 unit=U14a issue=916 kind=product blocking=fa
 ## Read the inbox
 
 Only the agent that coordinates the run reads the inbox: at each unit boundary, between
-waits when it is idle, and on resume. A session that a starter gave another role, such
-as a validator, reads it only for the answers to its own questions.
+waits when it is idle, and on resume. A turn that starts after a wait reads the inbox
+first. A session that a starter gave another role, such as a validator, reads it only for
+the answers to its own questions.
 
 ```bash
 bash ../../bin/read-inbox run=m11

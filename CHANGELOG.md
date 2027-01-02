@@ -7,6 +7,23 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.16.0] — 2027-01-02
+
+### Changed
+- A session that an observer started (`bin/emit-event --check` prints `run: <slug>`) writes
+  its questions to the question queue with `bin/ask-question`. It does not use the
+  interactive question tool, because the owner watches the observer and not the session.
+  The owner can write in the session that they answer there. When `ask-question` prints no
+  id, the earlier rules apply. `asking-questions`, `orchestrator`, `analysis` and the
+  session-start note name the rule.
+- When only blocking questions are left, such a session emits `run.waiting for=question`,
+  lists the open question ids and ends the turn. A turn that starts after a wait reads the
+  inbox first. An observer must send the session a message to start that turn.
+- An approval still never goes to the queue. The session asks for it in its text and emits
+  `run.waiting for=owner`.
+
+Without an observer nothing changes. The contract version `v` stays 1.
+
 ## [2.15.0] — 2027-01-02
 
 ### Added
