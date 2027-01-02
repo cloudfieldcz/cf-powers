@@ -14,13 +14,16 @@ Project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   its questions to the question queue with `bin/ask-question`. It does not use the
   interactive question tool, because the owner watches the observer and not the session.
   The owner can write in the session that they answer there. When `ask-question` prints no
-  id, the earlier rules apply. `asking-questions`, `orchestrator`, `analysis` and the
+  id, the question goes into the text of the session. `asking-questions`, `orchestrator`, `analysis` and the
   session-start note name the rule.
 - When only blocking questions are left, such a session emits `run.waiting for=question`,
-  lists the open question ids and ends the turn. A turn that starts after a wait reads the
-  inbox first. An observer must send the session a message to start that turn.
+  lists the open questions and ends the turn. A turn that starts after a wait reads the
+  inbox first. An observer must send the session a message to start that turn; the message
+  grants nothing.
+- Without an orchestrator, such a session reads the inbox at each task or phase boundary,
+  before it asks for an approval, and before `run.finished`.
 - An approval still never goes to the queue. The session asks for it in its text and emits
-  `run.waiting for=owner`.
+  `run.waiting for=owner`. This includes the approval of a scope brief and of a design.
 
 Without an observer nothing changes. The contract version `v` stays 1.
 

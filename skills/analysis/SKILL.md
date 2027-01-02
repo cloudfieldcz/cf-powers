@@ -144,7 +144,8 @@ Otherwise go to Phase 2.
 - Ask through the host's interactive question tool (`AskUserQuestion` on Claude Code).
   Put your recommendation as the first option and mark it "(Recommended)".
   Without such a tool, ask in chat in the same shape. In a session that an observer
-  started, use the question queue instead (cf-powers:asking-questions).
+  started, use the question queue instead (cf-powers:asking-questions), for questions
+  only; the brief approval and the design approval stay in the session text.
 - Ask a question alone when its answer changes the next question.
 - Batch independent questions into one call. Typical batches are the brief's
   "Owner decides" items and open questions after exploration.
@@ -167,7 +168,7 @@ Otherwise go to Phase 2.
 - Iterate until the user confirms
 
 **Key principles for Phase 1:**
-- **One decision per question** — dependent questions one by one, independent ones batched in the question tool
+- **One decision per question** — dependent questions one by one, independent ones batched; ask them per cf-powers:asking-questions
 - **YAGNI ruthlessly** — remove unnecessary features
 - **Explain the choice** — compare real tradeoffs; recommend the established path when the evidence settles the choice
 
@@ -439,7 +440,7 @@ Options:
 
 - **Classify before you question** — Announce spike / bounded / architectural first, so your human partner can override the amount of process you're about to spend. Scale the artifact to the task; preserve design approval and reuse it when already supplied.
 - **Skip what's not needed** — If the user arrives with a clear spec, skip Phase 1 dialogue and go straight to codebase exploration + analysis. Validate scope first when that spec proposes mechanisms.
-- **One decision per question** — During Phase 1, ask dependent questions one by one. Batch independent questions in the host's question tool, recommendation first.
+- **One decision per question** — During Phase 1, ask dependent questions one by one. Batch independent questions, recommendation first. Ask them per cf-powers:asking-questions.
 - **Validate scope before design** — On the architectural path, the owner approves the scope brief before Phase 2. A proposed mechanism is a hypothesis until it passes the five tests.
 - **The reference system is the spec** — Verify its behavior in its source. Ask when unclear. Do not invent what it did not have.
 - **Phases, not micro-tasks** — Analysis groups work into logical phases. Micro-task breakdown belongs in writing-plans.

@@ -74,6 +74,8 @@ class EventContract(unittest.TestCase):
         observer, rest = ask.split('1. **A person is present', 1)
         for rule in ['`run: <slug>`', 'bash ../../bin/ask-question', 'not present',
                      'Do not use the interactive question tool', 'prints no id',
+                     'Read the inbox at each task or phase boundary',
+                     'id, one-line question and assumption',
                      '`run.waiting for=question what=<label>`', '`run.waiting for=owner`']:
             self.assertIn(rule, observer)
         # Without an observer the old rule stays.
@@ -83,6 +85,13 @@ class EventContract(unittest.TestCase):
         started = section(events, '## A session that an observer started', '\n## ')
         self.assertIn('question queue', started)
         self.assertIn('`run.waiting for=owner`', started)
+        self.assertIn('Without an orchestrator, read the inbox yourself at each task or phase '
+                      'boundary, before you ask for an approval, and before `run.finished`', started)
+        gate = section('skills/analysis/scope-validation.md', '## Approval gate', '\n## ')
+        for rule in ['"Owner decides" items are questions', '`blocking=true`',
+                     '`run.waiting for=owner`', 'never with `ask-question`',
+                     'An answer file never approves the brief']:
+            self.assertIn(rule, gate)
         self.assertIn('A turn that starts after a wait reads the inbox first',
                       section(events, '## Read the inbox', '\n## '))
         for skill in ['orchestrator', 'analysis']:

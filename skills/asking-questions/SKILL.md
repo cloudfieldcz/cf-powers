@@ -21,9 +21,9 @@ so the work continues while the answer is open.
 | A wrong guess has a lasting cost, or every path is a guess | Ask with `blocking: true`. Park the unit |
 
 **An approval is not a question.** A destructive step, a security-sensitive step, a merge,
-a publish or a design approval goes to the person in the session only. Never write it with
-`ask-question` or into a question file. Silence, an answer file or an inbox command never
-approves it.
+a publish, or a scope-brief or design approval goes to the person in the session only.
+Never write it with `ask-question` or into a question file. Silence, an answer file or an
+inbox command never approves it.
 
 ## The format
 
@@ -52,15 +52,22 @@ not present in the session, until they write there that they answer there. Then:
 - Write each question with `bash ../../bin/ask-question`
   ([events](../using-superpowers/references/events.md)), one decision per record. Do not
   use the interactive question tool: nobody sees its prompt, and the run stops.
-- `blocking=false`: continue on the assumption. `blocking=true`: park the unit and continue
-  other work. When nothing else can run, emit `run.waiting for=question what=<label>` and
-  end the turn with the list of open question ids.
+- `blocking=false`: continue on the assumption. Read the inbox at each task or phase
+  boundary, before you ask for an approval, and before you finish.
+- `blocking=true`: park the unit and continue other work. When nothing else can run, emit
+  `run.waiting for=question what=<label>` and end the turn.
 - An approval never goes to the queue. Ask for it in the text of the session. When nothing
-  else can run, emit `run.waiting for=owner` and end the turn.
+  else can run, emit `run.waiting for=owner` and end the turn. Use `for=owner` also when a
+  blocking question is open at the same time; the final text lists both.
+- At the end of a turn, list each open question with its id, one-line question and
+  assumption. Include the non-blocking ones.
 - Only the session that emitted `run.started` emits `run.waiting`.
-- When `ask-question` prints no id, nothing was written. Use the two cases below.
+- When `ask-question` prints no id, nothing was written. If stderr names an argument
+  error, correct the arguments once. Otherwise put the question in the text of the session,
+  not in the interactive question tool. A blocking one still parks its unit, and the wait
+  is `run.waiting for=question`.
 
-In every other session, and when `ask-question` printed no id:
+In every other session, and when the owner wrote in the session that they answer there:
 
 1. **A person is present in the session and the host has an interactive question tool**
    (`AskUserQuestion` on Claude Code): use it. Batch independent questions into one call.

@@ -53,8 +53,18 @@ Cut on your own judgment. Keep part 6 for real forks. A brief where everything i
 
 Ask the "Owner decides" items and the brief approval through the host's question tool,
 batched, with your recommendation as the first option. See the analysis skill's
-question rules. Do not start Phase 2, cf-powers:writing-plans, or cf-powers:orchestrator
-before the owner answers. That answer is the spec. The source document is not.
+question rules.
+
+In a session that an observer started, split them:
+
+- The "Owner decides" items are questions. Write each one to the question queue with
+  `blocking=true` (cf-powers:asking-questions).
+- The brief approval is an approval. Ask for it in the text of the session and emit
+  `run.waiting for=owner`, never with `ask-question`. An answer file never approves the
+  brief.
+
+Do not start Phase 2, cf-powers:writing-plans, or cf-powers:orchestrator
+before the owner answers and approves the brief. That answer is the spec. The source document is not.
 
 Brief approval is not design approval. The analysis HARD-GATE still applies.
 

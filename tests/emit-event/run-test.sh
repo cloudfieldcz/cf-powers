@@ -144,6 +144,7 @@ case "${base}" in *"observer started this session"*) fail "hook names a run with
 got="$(hook env FABRIIKA_RUN=r-20270101-1)"
 case "${got}" in *'observer started this session as run `r-20270101-1`'*) : ;; *) fail "hook does not name the run" ;; esac
 case "${got}" in *'Questions go to the question queue'*) : ;; *) fail "hook does not name the question queue" ;; esac
+case "${got}" in *'Approvals stay in the session'*) : ;; *) fail "hook does not keep approvals in the session" ;; esac
 [ "$(hook env FABRIIKA_RUN='x"; rm -rf /')" = "${base}" ] || fail "hook passes an invalid run slug"
 [ "$(hook env FABRIIKA_RUN="$(printf 'a%.0s' $(seq 1 129))")" = "${base}" ] || fail "hook passes a long run slug"
 if command -v python3 >/dev/null 2>&1; then

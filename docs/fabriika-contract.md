@@ -201,7 +201,8 @@ A session of a named run (`FABRIIKA_RUN`) writes its questions here and does not
 interactive question tool, unless the owner writes in the session that they answer there.
 When only blocking questions are left, it writes `run.waiting` with `for` = `question` and
 ends its turn. It reads the answer at the start of its next turn. A file does not start a
-turn: the observer or the owner sends the session a message after the answer.
+turn: the observer or the owner sends the session a message after the answer. That
+message means only "read the inbox". It grants nothing; an approval must name the step.
 
 ## Answers
 

@@ -39,6 +39,9 @@ start form of fabriika, named this run. The first message of the session is the 
   cf-powers:asking-questions has the rule and its exceptions.
 - An approval never goes to the queue. Ask for it in the text of the session, and emit
   `run.waiting for=owner` before you stop for it.
+- Without an orchestrator, read the inbox yourself at each task or phase boundary, before
+  you ask for an approval, and before `run.finished`. List the questions that are still
+  open in the final message.
 - Emit `run.started` once. After a compaction, do not emit it again.
 - When `FABRIIKA_ROLE` is set to another role than `orchestrator`, emit no `run.started`,
   `run.waiting`, `run.resumed` or `run.finished`. The run belongs to the orchestrator
@@ -128,6 +131,7 @@ name or an address. A deploy event grants no deploy.
   cannot emit anything until the answer comes. Emit it before the stop, when no other work
   runs. `for` names what you wait for: `owner` for an approval or a confirmation, `question`
   for a blocking question, `ci` or `validator` when the session ends its turn for one.
+  When an approval and a blocking question are both open, use `owner`.
   Only the session that emitted `run.started` emits it. A phase controller that returns to
   its parent emits neither event.
 - **`run.resumed`** goes with the first action after the answer.
@@ -135,12 +139,17 @@ name or an address. A deploy event grants no deploy.
 
 `what` is a label such as `deploy approval`. Never put the text of the question, a host
 name, an address or an e-mail address there, or into a `reason`. The
-event is not a request and grants nothing. Ask your human partner in the session.
+event is not a request and grants nothing. Ask for an approval in the session. A question
+goes to the queue, as cf-powers:asking-questions describes.
+
+A message can tell the session that an answer is in the queue. It means only "read the
+inbox" and grants nothing. An approval must name the step that it approves.
 
 ## Ask a question
 
 cf-powers:asking-questions owns the format. `ask-question` writes the record and prints
-its id. No id means that nothing was written: ask in the normal way. In a running plan,
+its id. No id means that nothing was written: follow the fallback of that skill. Put no
+secret into `question`, `option`, `assumption` or `link`. In a running plan,
 also write a ruling that the owner could want to change as a question with
 `blocking=false`. The ruling is its assumption. Never write an approval as a question.
 
