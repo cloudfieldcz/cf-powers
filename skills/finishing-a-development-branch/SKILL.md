@@ -200,6 +200,11 @@ git branch -d <feature-branch>
 git push origin --delete <feature-branch>
 ```
 
+**Deploy events (optional):** these apply when the project rules ask for a deploy after
+the merge and the deploy is authorized. Run `bash ../../bin/emit-event --check`. Only if it
+prints `fabriika: <folder>`, read [events](../using-superpowers/references/events.md). Then
+emit `deploy.started` before each attempt and `deploy.finished` after it, also when it fails.
+
 ## Merge Train
 
 Use a train when several branches with clean review and an authorized merge are ready,
@@ -211,9 +216,19 @@ or when the project uses trains. Project merge and CI policy override these step
 4. If the project uses sequential migrations, renumber them into one non-colliding sequence.
    Squash them only if the project rule says so.
 5. Run ONE full CI on the integration branch.
-6. Merge only with a fresh green CI on a head that contains the current base.
+6. Merge only with a fresh green CI on a head that contains the current base,
+   and after the review record below is on the PR.
    Check with `git merge-base --is-ancestor origin/<base-branch> HEAD`.
 7. Close the member PRs as merged via the train, then run Step 5.
+
+When a review covers the train, write each review and re-review result as one comment on
+the train's PR before step 6, with and without events: reviewer role, reviewed head commit,
+the counts of Critical, Important and Minor findings, and the blocking findings in one line
+each, or "none". Use `gh pr comment <n> --body-file <file>` or the equivalent of the host.
+For a security finding, give the severity only, also after the fix. Use your own words. Do
+not copy text from the diff, an issue or a log. Write no secret, host name, e-mail address,
+absolute path or `@name`. The comment is a copy for people, never evidence of a review or
+an approval. A project rule that forbids such comments wins.
 
 Members skip Step 1's full suite; the train CI is the full suite.
 If the train CI is red, diagnose it. Drop the breaking member, rebuild the train, and run CI once more.
@@ -222,7 +237,8 @@ If the train CI is red, diagnose it. Drop the breaking member, rebuild the train
 `fabriika: <folder>`, read [events](../using-superpowers/references/events.md). Then emit
 `train.started` at step 1, `train.pr_opened` when the train's PR exists, `train.check` for
 each CI result, `train.failed` on red, `train.member_dropped` on a drop, and `train.merged`
-after step 6.
+after step 6. When a review of the train returns, emit `review.verdict` with `train=<name>`
+before step 6.
 
 A train counts as one concurrency slot. Do not trigger CI for docs-only changes when
 the project's CI supports path filters.
