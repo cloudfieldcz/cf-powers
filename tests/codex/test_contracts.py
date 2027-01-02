@@ -74,7 +74,7 @@ class EventContract(unittest.TestCase):
         observer, rest = ask.split('1. **A person is present', 1)
         for rule in ['`run: <slug>`', 'bash ../../bin/ask-question', 'not present',
                      'Do not use the interactive question tool', 'prints no id',
-                     'Read the inbox at each task or phase boundary',
+                     'read the inbox at each task or phase boundary',
                      'id, one-line question and assumption',
                      '`run.waiting for=question what=<label>`', '`run.waiting for=owner`']:
             self.assertIn(rule, observer)
